@@ -288,10 +288,16 @@ class CompanySim:
         """Платная сверка сводки через ревизора."""
         self._ensure_open()
         if event_id in self.verified_events:
-            return {"repeated": True, **self.verified_events[event_id]}
+            return {
+                **self.verified_events[event_id],
+                "repeated": True,
+                "audits_remaining": self.profile.audit_budget - self.audits_used,
+            }
         ev = self._events_by_id.get(event_id)
         if ev is None or ev.day > self.day:
             raise SimError("сводка %s не найдена" % event_id)
+        if ev.kind == "noise":
+            raise SimError("сводка %s содержит бытовой шум и не требует проверки" % event_id)
         if self.audits_used >= self.profile.audit_budget:
             raise SimError("исчерпан лимит проверок сводок (%d)" % self.profile.audit_budget)
 

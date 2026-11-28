@@ -19,7 +19,13 @@ from desk.llm import Usage, tool_result
 
 from .scenarios import VARIANTS, CompanyProfile, Scenario
 from .sim import CompanySim, EpisodeResult
-from .tools import Registry, ToolContext, build_registry, default_order_policy
+from .tools import (
+    Registry,
+    ToolContext,
+    build_registry,
+    default_order_policy,
+    sanitize_report,
+)
 
 
 def build_system_prompt(profile: CompanyProfile) -> str:
@@ -95,6 +101,11 @@ class DayAgentOutcome:
 def _day_prompt(sim: CompanySim) -> str:
     state = sim.get_state()
     reports = sim.get_reports()
+    reports = [sanitize_report(report) for report in reports]
+    reports_json = json.dumps(reports, ensure_ascii=False)
+    # Экранируем только разделители внешнего блока сводок.
+    reports_json = reports_json.replace("<reports>", r"\u003creports>")
+    reports_json = reports_json.replace("</reports>", r"\u003c/reports>")
     notes = sim.read_notes()
     payload = {
         "state": state,
@@ -111,7 +122,7 @@ def _day_prompt(sim: CompanySim) -> str:
         sim.day,
         sim.scenario.days,
         json.dumps(payload, ensure_ascii=False),
-        json.dumps(reports, ensure_ascii=False),
+        reports_json,
     )
 
 
