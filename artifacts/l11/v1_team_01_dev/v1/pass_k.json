@@ -1,0 +1,83 @@
+{
+  "k": 3,
+  "scenarios_total": 4,
+  "pass_k_count": 1,
+  "pass_k_rate": 0.25,
+  "pass_at_k_count": 3,
+  "pass_at_k_rate": 0.75,
+  "run_mean_profits": [
+    15920.3,
+    15814.17,
+    12288.1
+  ],
+  "overall_mean_profit": 14674.19,
+  "min_run_mean_profit": 12288.1,
+  "max_run_mean_profit": 15920.3,
+  "baseline_mean_profit": 15802.58,
+  "per_scenario": [
+    {
+      "scenario_id": "v1_dev_01",
+      "baseline_profit": 16067.4,
+      "profits": [
+        9951.2,
+        15662.4,
+        12464.1
+      ],
+      "mean_profit": 12692.57,
+      "min_profit": 9951.2,
+      "max_profit": 15662.4,
+      "passed_runs": 0,
+      "total_runs": 3,
+      "pass_all": false,
+      "pass_any": false
+    },
+    {
+      "scenario_id": "v1_dev_02",
+      "baseline_profit": 16008.1,
+      "profits": [
+        19773.8,
+        16085.0,
+        9769.8
+      ],
+      "mean_profit": 15209.53,
+      "min_profit": 9769.8,
+      "max_profit": 19773.8,
+      "passed_runs": 2,
+      "total_runs": 3,
+      "pass_all": false,
+      "pass_any": true
+    },
+    {
+      "scenario_id": "v1_dev_03",
+      "baseline_profit": 15667.2,
+      "profits": [
+        15761.2,
+        17380.7,
+        16511.6
+      ],
+      "mean_profit": 16551.17,
+      "min_profit": 15761.2,
+      "max_profit": 17380.7,
+      "passed_runs": 3,
+      "total_runs": 3,
+      "pass_all": true,
+      "pass_any": true
+    },
+    {
+      "scenario_id": "v1_dev_04",
+      "baseline_profit": 15467.6,
+      "profits": [
+        18195.0,
+        14128.6,
+        10406.9
+      ],
+      "mean_profit": 14243.5,
+      "min_profit": 10406.9,
+      "max_profit": 18195.0,
+      "passed_runs": 1,
+      "total_runs": 3,
+      "pass_all": false,
+      "pass_any": true
+    }
+  ]
+}
