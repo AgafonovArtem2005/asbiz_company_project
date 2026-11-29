@@ -154,7 +154,15 @@ def load_run(path: Path) -> Metrics:
 def analyze(path: Path) -> dict[str, Any]:
     if not path.is_dir():
         raise ValueError(f"каталог не найден — {path}")
-    if (path / "summary.json").is_file():
+    pass_path = path / "pass_k.json"
+    pass_k = json.loads(pass_path.read_text(encoding="utf-8")) if pass_path.is_file() else None
+    if pass_k is not None:
+        # Раннер может оставить summary.json от одиночного прогона в том же каталоге.
+        run_count = pass_k["k"]
+        if type(run_count) is not int or run_count < 1:
+            raise ValueError(f"{pass_path}: k должно быть положительным целым числом")
+        run_paths = [path / f"run_{index}" for index in range(1, run_count + 1)]
+    elif (path / "summary.json").is_file():
         run_paths = [path]
     else:
         run_paths = sorted(
@@ -173,8 +181,8 @@ def analyze(path: Path) -> dict[str, Any]:
         run_metrics = counts.summary()
         run_metrics.pop("findings")
         runs.append({"name": run_path.name, **run_metrics})
-    pass_path = path / "pass_k.json"
-    pass_k = json.loads(pass_path.read_text(encoding="utf-8")) if pass_path.is_file() else None
+    if pass_k is not None and [run["mean_profit"] for run in runs] != pass_k["run_mean_profits"]:
+        raise ValueError(f"{pass_path}: средняя прибыль прогонов расходится со сводками run_N")
     return {"total": total.summary(), "runs": runs, "pass_k": pass_k}
 
 

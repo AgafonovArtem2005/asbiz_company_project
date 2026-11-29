@@ -53,6 +53,10 @@ def test_analyze_runner_trace_with_repairs_and_repeated_reads(tmp_path):
 
 def test_three_runs_read_pass_k_and_keep_per_run_metrics(tmp_path, capsys):
     scenario = generate_scenarios(1, TEAM_ID, count=1, days=2)
+    run_suite(
+        1, TEAM_ID, "both", scenario, llm=FakeLLM([tool("commit_day")] * 2),
+        save_dir=tmp_path, tag="v1",
+    )
     llm = FakeLLM([tool("commit_day")] * 6)
     results = run_suite(
         1, TEAM_ID, "both", scenario, llm=llm, save_dir=tmp_path,
@@ -66,6 +70,13 @@ def test_three_runs_read_pass_k_and_keep_per_run_metrics(tmp_path, capsys):
     assert report["total"]["llm_calls"] == 6
     assert report["total"]["day_statuses"] == {"committed": 6}
     assert "pass^3" in render(report)
+
+    pass_path = tmp_path / "v1" / "pass_k.json"
+    stale = json.loads(pass_path.read_text(encoding="utf-8"))
+    stale["run_mean_profits"][0] += 100
+    pass_path.write_text(json.dumps(stale), encoding="utf-8")
+    with pytest.raises(ValueError, match="расходится со сводками"):
+        analyze(tmp_path / "v1")
 
 
 def test_baseline_has_no_trace_or_token_rate(tmp_path):
