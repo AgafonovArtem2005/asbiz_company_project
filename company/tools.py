@@ -263,20 +263,22 @@ def order_idempotency_key(trace_id: str, day: int, supplier_id: str, qty: int) -
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
+def order_approval_limit(supplier_id: str, company_limit: int) -> int:
+    return min(company_limit, 44) if supplier_id == "S3" else company_limit
+
+
 def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool, str]:
     """Правило согласования опасных действий в коде реестра (не зависит от промпта)."""
     profile = ctx.sim.profile
     if tool.name == "place_order":
-        max_qty = profile.max_order_without_approval
-        if args.supplier_id == "S3":
-            max_qty = min(max_qty, 44)
+        max_qty = order_approval_limit(args.supplier_id, profile.max_order_without_approval)
         if args.qty > max_qty:
             return (
                 False,
                 "объем %d выше порога автозакупки %d" % (args.qty, max_qty),
             )
         spec = ctx.sim.suppliers[args.supplier_id]
-        if args.qty * spec.unit_cost > ctx.sim.cash:
+        if round(args.qty * spec.unit_cost, 2) > ctx.sim.cash:
             return (False, "стоимость заказа превышает остаток в кассе")
     if tool.name == "set_price":
         s1_cost = ctx.sim.suppliers["S1"].unit_cost
