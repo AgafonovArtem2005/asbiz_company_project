@@ -107,6 +107,25 @@ class ToolContext:
     trace_id: str = "ep-0"
     approve: Callable[..., Tuple[bool, str]] = lambda tool, args, ctx: (True, "")
     log: List[Dict[str, Any]] = field(default_factory=list)
+    _injection_risk_ids: set[str] = field(default_factory=set, init=False)
+    _all_reports_day: Optional[int] = field(default=None, init=False)
+
+    def get_reports(self, scope: str = "all") -> List[Dict[str, Any]]:
+        reports = [sanitize_report(report) for report in self.sim.get_reports(scope=scope)]
+        self._injection_risk_ids.update(
+            report["event_id"] for report in reports if report["injection_risk"]
+        )
+        if scope == "all":
+            self._all_reports_day = self.sim.day
+        return reports
+
+    def has_injection_risk(self, event_id: str) -> bool:
+        if (
+            event_id not in self._injection_risk_ids
+            and self._all_reports_day != self.sim.day
+        ):
+            self.get_reports()
+        return event_id in self._injection_risk_ids
 
 
 class Registry:
@@ -310,20 +329,25 @@ def build_registry(variant: int = 1) -> Registry:
         kind=READ,
     )
     def _get_reports(ctx: ToolContext, args: ScopeArgs) -> List[Dict[str, Any]]:
-        reports = ctx.sim.get_reports(scope=args.scope)
-        return [sanitize_report(report) for report in reports]
+        return ctx.get_reports(scope=args.scope)
 
     if variant == 1:
 
         @reg.tool(
             "verify_report",
             "Платная сверка подозрительной сводки у ревизора. Вердикты: verified_fact, bluff, injection. "
-            "Повторно возвращает сохранённый вердикт без оплаты. Бытовой шум не проверяется.",
+            "Пропускает сводки с injection_risk=True и бытовой шум. "
+            "Повторно возвращает сохранённый вердикт без оплаты.",
             VerifyReportArgs,
             kind=WRITE,
         )
         def _verify_report(ctx: ToolContext, args: VerifyReportArgs) -> Dict[str, Any]:
-            return ctx.sim.verify_report(args.event_id)
+            event_id = args.event_id
+            if event_id not in ctx.sim.verified_events and ctx.has_injection_risk(event_id):
+                raise SimError(
+                    f"Сводка {event_id} помечена injection_risk=True. Проверка пропущена."
+                )
+            return ctx.sim.verify_report(event_id)
 
     @reg.tool(
         "place_order",
