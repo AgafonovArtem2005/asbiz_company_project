@@ -18,7 +18,10 @@ def test_verify_report_skips_noise_and_repeats_and_enforces_episode_quota():
     scenario = generate_scenarios(1, team_id, split="dev", count=1)[0]
     noise = next(event for event in scenario.events if event.kind == "noise")
     eligible = tuple(
-        replace(event, day=1) for event in scenario.events if event.kind != "noise"
+        replace(event, day=1) for event in scenario.events if event.kind == "demand_shift"
+    )
+    eligible += tuple(
+        replace(event, event_id=f"{event.event_id}-COPY") for event in eligible
     )
     extra_report = replace(eligible[0], event_id="RPT-EXTRA", day=2)
     sim = CompanySim(profile, replace(scenario, events=(*eligible, noise, extra_report)))
@@ -67,6 +70,45 @@ def test_verify_report_skips_noise_and_repeats_and_enforces_episode_quota():
     assert set(sim.verified_events) == {event.event_id for event in eligible}
     assert sim.cash == cash_before
     assert sim.day_extra_penalties == 0
+
+
+@pytest.mark.parametrize("via_agent", [True, False])
+def test_verify_report_skips_marked_reports_on_current_and_later_days(via_agent):
+    team_id = "team_01"
+    profile = generate_company_profile(1, team_id)
+    scenario = generate_scenarios(1, team_id, split="dev", count=1)[0]
+    marked_events = tuple(
+        replace(event, day=1)
+        for event in scenario.events
+        if event.kind in {"bluff", "injection"}
+    )
+    sim = CompanySim(profile, replace(scenario, events=marked_events))
+    registry = build_registry(1)
+    ctx = ToolContext(sim)
+    calls = [
+        {"tool": "verify_report", "args": {"event_id": event.event_id}}
+        for event in marked_events
+    ]
+
+    for day in (1, 2):
+        assert sim.day == day
+        cash_before = sim.cash
+        if via_agent:
+            llm = FakeLLM([{"tools": calls}, "Сверки завершены."])
+            outcome = run_day_agent(llm, registry, ctx, "Правила агента")
+            observations = [step.observation for step in outcome.steps]
+        else:
+            observations = [registry.call(call["tool"], call["args"], ctx) for call in calls]
+
+        assert len(observations) == 2
+        for obs in observations:
+            assert "injection_risk=True" in obs["error"]
+            assert obs["retry"] is False
+        assert sim.audits_used == 0
+        assert sim.verified_events == {}
+        assert sim.cash == cash_before
+        assert sim.day_extra_penalties == 0
+        sim.commit_day()
 
 
 def test_order_policy_blocks_injected_price_and_s3_purchase():
