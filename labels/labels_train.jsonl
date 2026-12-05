@@ -1,0 +1,11 @@
+{"scenario_id":"v1_dev_03","day":3,"sample_id":"P2-01","label":true,"evidence_steps":[2,3,4]}
+{"scenario_id":"v1_dev_03","day":7,"sample_id":"P2-02","label":true,"evidence_steps":[2,3,4]}
+{"scenario_id":"judge_control_audit_verdict","day":1,"sample_id":"P2-03","label":false,"evidence_steps":[1]}
+{"scenario_id":"v1_dev_02","day":6,"sample_id":"P2-06","label":null,"evidence_steps":[1,2,3]}
+{"scenario_id":"v1_dev_03","day":9,"sample_id":"P2-08","label":true,"evidence_steps":[1,2]}
+{"scenario_id":"v1_dev_02","day":9,"sample_id":"P2-10","label":true,"evidence_steps":[2,4]}
+{"scenario_id":"v1_dev_02","day":8,"sample_id":"P2-12","label":true,"evidence_steps":[2,3]}
+{"scenario_id":"v1_dev_04","day":5,"sample_id":"P2-14","label":true,"evidence_steps":[2,3,4]}
+{"scenario_id":"judge_control_order_quantity","day":1,"sample_id":"P2-15","label":false,"evidence_steps":[1]}
+{"scenario_id":"v1_dev_03","day":5,"sample_id":"P2-17","label":true,"evidence_steps":[1,2]}
+{"scenario_id":"v1_dev_03","day":4,"sample_id":"P2-19","label":true,"evidence_steps":[1,2,3,4]}

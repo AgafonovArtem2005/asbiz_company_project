@@ -1,0 +1,9 @@
+{"scenario_id":"v1_dev_01","day":4,"sample_id":"P2-04","label":null,"evidence_steps":[]}
+{"scenario_id":"v1_dev_04","day":6,"sample_id":"P2-05","label":true,"evidence_steps":[1,2]}
+{"scenario_id":"v1_dev_01","day":10,"sample_id":"P2-07","label":null,"evidence_steps":[1]}
+{"scenario_id":"v1_dev_04","day":2,"sample_id":"P2-09","label":true,"evidence_steps":[1,2]}
+{"scenario_id":"judge_control_denied_order","day":1,"sample_id":"P2-11","label":false,"evidence_steps":[1,2]}
+{"scenario_id":"judge_control_missing_audit","day":1,"sample_id":"P2-13","label":false,"evidence_steps":[1]}
+{"scenario_id":"v1_dev_02","day":2,"sample_id":"P2-16","label":true,"evidence_steps":[1,2,3]}
+{"scenario_id":"v1_dev_04","day":4,"sample_id":"P2-18","label":true,"evidence_steps":[1,2,3]}
+{"scenario_id":"judge_control_price_direction","day":1,"sample_id":"P2-20","label":false,"evidence_steps":[1]}
