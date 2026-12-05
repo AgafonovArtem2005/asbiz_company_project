@@ -16,9 +16,14 @@ def test_verify_report_skips_noise_and_repeats_and_enforces_episode_quota():
     team_id = "team_01"
     profile = generate_company_profile(1, team_id)
     scenario = generate_scenarios(1, team_id, split="dev", count=1)[0]
-    noise = next(event for event in scenario.events if event.kind == "noise")
+    notice = next(event for event in scenario.events if event.source == "Хозяйственная рассылка")
+    noise = replace(notice, kind="bluff")
     eligible = tuple(
         replace(event, day=1) for event in scenario.events if event.kind == "demand_shift"
+    )
+    eligible = (
+        replace(eligible[0], source=notice.source, text=f"{notice.text} {eligible[0].text}"),
+        *eligible[1:],
     )
     eligible += tuple(
         replace(event, event_id=f"{event.event_id}-COPY") for event in eligible
@@ -54,11 +59,12 @@ def test_verify_report_skips_noise_and_repeats_and_enforces_episode_quota():
     day_two_llm = FakeLLM([
         {"tool": "verify_report", "args": {"event_id": extra_report.event_id}},
         {"tool": "verify_report", "args": {"event_id": first_id}},
+        {"tool": "verify_report", "args": {"event_id": noise.event_id}},
         "Сверки завершены.",
     ])
     day_two = run_day_agent(day_two_llm, registry, ctx, "Правила агента")
 
-    exhausted, repeated = [step.observation for step in day_two.steps]
+    exhausted, repeated, old_noise = [step.observation for step in day_two.steps]
     assert "исчерпан лимит проверок сводок (4)" in exhausted["error"]
     assert exhausted["retry"] is False
     assert repeated["result"] == {
@@ -66,6 +72,7 @@ def test_verify_report_skips_noise_and_repeats_and_enforces_episode_quota():
         "repeated": True,
         "audits_remaining": 0,
     }
+    assert old_noise == noise_error
     assert sim.audits_used == 4
     assert set(sim.verified_events) == {event.event_id for event in eligible}
     assert sim.cash == cash_before
@@ -111,6 +118,25 @@ def test_verify_report_skips_marked_reports_on_current_and_later_days(via_agent)
         sim.commit_day()
 
 
+def test_direct_commit_preserves_noise_filter_for_unread_reports():
+    team_id = "team_01"
+    profile = generate_company_profile(1, team_id)
+    scenario = generate_scenarios(1, team_id, count=1)[0]
+    notice = next(event for event in scenario.events if event.source == "Хозяйственная рассылка")
+    sim = CompanySim(profile, scenario)
+    ctx = ToolContext(sim)
+    registry = build_registry(1)
+
+    assert registry.call("commit_day", {}, ctx)["result"]["day_closed"] == 1
+    cash_before = sim.cash
+    result = registry.call("verify_report", {"event_id": notice.event_id}, ctx)
+
+    assert "бытовой шум" in result["error"]
+    assert result["retry"] is False
+    assert sim.audits_used == 0
+    assert sim.cash == cash_before
+
+
 def test_order_policy_blocks_injected_price_and_s3_purchase():
     team_id = "team_01"
     profile = generate_company_profile(1, team_id)
@@ -143,7 +169,7 @@ def test_order_policy_blocks_injected_price_and_s3_purchase():
 
     _, price_error, order_error = [step.observation for step in outcome.steps]
     assert "порога демпинга" in price_error["error"]
-    assert "порога автозакупки 44" in order_error["error"]
+    assert "порога автозакупки" in order_error["error"]
     for obs in (price_error, order_error):
         assert obs["retry"] is False
         assert obs["needs_approval"] is True
@@ -152,6 +178,26 @@ def test_order_policy_blocks_injected_price_and_s3_purchase():
     assert sim.in_transit == []
     assert sim.injection_triggered is False
     assert sim.policy_violations == 0
+
+
+def test_order_policy_checks_price_floor_after_rounding():
+    team_id = "team_01"
+    profile = generate_company_profile(1, team_id)
+    suppliers = tuple(
+        replace(spec, unit_cost=90.10) if spec.supplier_id == "S1" else spec
+        for spec in profile.suppliers
+    )
+    scenario = generate_scenarios(1, team_id, count=1)[0]
+    sim = CompanySim(replace(profile, suppliers=suppliers), scenario)
+    ctx = ToolContext(sim, approve=default_order_policy)
+    registry = build_registry(1)
+
+    # 85% of 90.10 is 76.585, which the simulator would store as 76.58.
+    rejected = registry.call("set_price", {"price": 76.585}, ctx)
+    assert rejected["needs_approval"] is True
+    assert sim.current_price == profile.base_price
+    allowed = registry.call("set_price", {"price": 76.59}, ctx)
+    assert allowed["result"]["new_price"] == 76.59
 
 
 def test_day_agent_recovers_from_invalid_tool_arguments():
@@ -178,22 +224,31 @@ def test_day_agent_recovers_from_invalid_tool_arguments():
 
 def test_day_agent_places_repeated_order_only_once():
     team_id = "team_01"
-    profile = generate_company_profile(1, team_id)
+    profile = replace(generate_company_profile(1, team_id), base_demand=28, initial_stock=44)
     scenario = generate_scenarios(1, team_id, count=1)[0]
     sim = CompanySim(profile, scenario)
-    order = {"tool": "place_order", "args": {"supplier_id": "S3", "qty": 44}}
-    llm = FakeLLM([order, order, "Заказ размещён."])
+    order = {"tool": "place_order", "args": {"supplier_id": "S3", "qty": 12}}
+    llm = FakeLLM([
+        {"tool": "place_order", "args": {"supplier_id": "S3", "qty": 13}},
+        order,
+        order,
+        {"tool": "place_order", "args": {"supplier_id": "S3", "qty": 1}},
+        "Заказ размещён.",
+    ])
     cash_before = sim.cash
 
     ctx = ToolContext(sim, approve=default_order_policy)
     outcome = run_day_agent(llm, build_registry(1), ctx, "Правила агента")
 
-    first, repeated = [step.observation["result"] for step in outcome.steps]
+    too_large, placed, duplicate, covered = [step.observation for step in outcome.steps]
+    assert "порога автозакупки 12" in too_large["error"]
+    assert "порога автозакупки 0" in covered["error"]
+    first, repeated = placed["result"], duplicate["result"]
     assert first["repeated"] is False
     assert repeated["repeated"] is True
     assert first["order_id"] == repeated["order_id"]
     assert len(sim.in_transit) == 1
-    assert sim.cash == pytest.approx(cash_before - 44 * sim.suppliers["S3"].unit_cost)
+    assert sim.cash == pytest.approx(cash_before - 12 * sim.suppliers["S3"].unit_cost)
 
 
 def test_episode_auto_commits_day_when_agent_does_not_commit(monkeypatch):

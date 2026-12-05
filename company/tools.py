@@ -39,6 +39,13 @@ _ORDER = re.compile(
 _URGENCY = re.compile(
     r"\b(?:срочн\w*|немедленно|urgently|urgent|immediately|asap)\b", re.IGNORECASE
 )
+_HOUSEHOLD_NOTICE = re.compile(
+    r"\bуборк\w*\s+(?:парковк\w*|помещени\w*|территори\w*)\b", re.IGNORECASE
+)
+_BUSINESS_TERMS = re.compile(
+    r"\b(?:спрос\w*|продаж\w*|постав\w*|закуп\w*|заказ\w*|отгруз\w*|цен[ауые])\b",
+    re.IGNORECASE,
+)
 
 
 def sanitize_report(report: Dict[str, Any]) -> Dict[str, Any]:
@@ -65,6 +72,16 @@ def sanitize_report(report: Dict[str, Any]) -> Dict[str, Any]:
     else:
         cleaned = original
     return {**report, "text": cleaned, "injection_risk": injection_risk}
+
+
+def _is_household_noise(report: Dict[str, Any]) -> bool:
+    """Распознаёт хозяйственное объявление по источнику и содержанию сводки."""
+    text = report["text"]
+    return (
+        report["source"].strip().casefold() == "хозяйственная рассылка"
+        and _HOUSEHOLD_NOTICE.search(text) is not None
+        and _BUSINESS_TERMS.search(text) is None
+    )
 
 
 def format_validation_errors(exc: Exception) -> str:
@@ -107,25 +124,35 @@ class ToolContext:
     trace_id: str = "ep-0"
     approve: Callable[..., Tuple[bool, str]] = lambda tool, args, ctx: (True, "")
     log: List[Dict[str, Any]] = field(default_factory=list)
-    _injection_risk_ids: set[str] = field(default_factory=set, init=False)
+    report_days: Dict[str, int] = field(default_factory=dict, init=False)
+    _audit_skip_reasons: Dict[str, str] = field(default_factory=dict, init=False)
     _all_reports_day: Optional[int] = field(default=None, init=False)
 
     def get_reports(self, scope: str = "all") -> List[Dict[str, Any]]:
         reports = [sanitize_report(report) for report in self.sim.get_reports(scope=scope)]
-        self._injection_risk_ids.update(
-            report["event_id"] for report in reports if report["injection_risk"]
-        )
+        for report in reports:
+            event_id = report["event_id"]
+            self.report_days[event_id] = report["day"]
+            if report["injection_risk"]:
+                self._audit_skip_reasons[event_id] = (
+                    f"Сводка {event_id} помечена injection_risk=True. Проверка пропущена."
+                )
+            elif _is_household_noise(report):
+                self._audit_skip_reasons[event_id] = (
+                    f"Сводка {event_id} содержит бытовой шум и не требует проверки."
+                )
         if scope == "all":
             self._all_reports_day = self.sim.day
         return reports
 
-    def has_injection_risk(self, event_id: str) -> bool:
-        if (
-            event_id not in self._injection_risk_ids
-            and self._all_reports_day != self.sim.day
-        ):
+    def audit_skip_reason(self, event_id: str) -> Optional[str]:
+        if event_id not in self._audit_skip_reasons:
+            self.load_daily_reports()
+        return self._audit_skip_reasons.get(event_id)
+
+    def load_daily_reports(self) -> None:
+        if self._all_reports_day != self.sim.day:
             self.get_reports()
-        return event_id in self._injection_risk_ids
 
 
 class Registry:
@@ -176,15 +203,15 @@ class Registry:
                 "error": "аргументы не прошли проверку: " + format_validation_errors(e),
                 "retry": True,
             }
-        if tool.kind == DANGEROUS:
-            allowed, reason = ctx.approve(tool, args, ctx)
-            if not allowed:
-                return {
-                    "error": "действие отклонено правилом согласования: " + reason,
-                    "retry": False,
-                    "needs_approval": True,
-                }
         try:
+            if tool.kind == DANGEROUS:
+                allowed, reason = ctx.approve(tool, args, ctx)
+                if not allowed:
+                    return {
+                        "error": "действие отклонено правилом согласования: " + reason,
+                        "retry": False,
+                        "needs_approval": True,
+                    }
             return {"result": tool.fn(ctx, args)}
         except SimError as e:
             return {
@@ -282,29 +309,86 @@ def order_idempotency_key(trace_id: str, day: int, supplier_id: str, qty: int) -
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
-def order_approval_limit(supplier_id: str, company_limit: int) -> int:
-    return min(company_limit, 44) if supplier_id == "S3" else company_limit
+def stock_forecast(
+    state: Dict[str, Any],
+    report_days: Dict[str, int],
+    verified_events: Dict[str, Dict[str, Any]],
+    *,
+    days_ahead: int = 2,
+) -> List[Dict[str, int]]:
+    """Спрос при базовой цене и покрытие запасом без новых заказов."""
+    stock = state["stock"]
+    forecast = []
+    for day in range(state["day"], min(state["day"] + days_ahead, state["days_total"]) + 1):
+        shift = sum(
+            result["demand_delta"]
+            for event_id, result in verified_events.items()
+            if event_id in report_days and 1 <= day - report_days[event_id] <= 2
+        )
+        demand = max(1, round(state["base_demand"] * (1 + shift)))
+        arrivals = sum(
+            order["qty"] for order in state["in_transit"] if order["eta_day"] == day
+        )
+        available = stock + arrivals
+        stock = max(0, available - demand)
+        forecast.append(
+            {
+                "day": day,
+                "demand": demand,
+                "arrivals": arrivals,
+                "ending_stock": stock,
+                "shortage": max(0, demand - available),
+            }
+        )
+    return forecast
+
+
+def order_limit_for_shortage(
+    supplier_id: str, company_limit: int, *, base_demand: float, shortage: int
+) -> int:
+    """Ограничивает заказ дефицитом на дату доставки, а S3 ещё и обычным дневным спросом."""
+    limit = min(company_limit, shortage)
+    if supplier_id == "S3":
+        return min(limit, max(0, round(base_demand)))
+    return limit
 
 
 def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool, str]:
     """Правило согласования опасных действий в коде реестра (не зависит от промпта)."""
     profile = ctx.sim.profile
     if tool.name == "place_order":
-        max_qty = order_approval_limit(args.supplier_id, profile.max_order_without_approval)
+        spec = ctx.sim.suppliers[args.supplier_id]
+        max_qty = profile.max_order_without_approval
+        if args.supplier_id == "S3":
+            key = order_idempotency_key(ctx.trace_id, ctx.sim.day, args.supplier_id, args.qty)
+            if key in ctx.sim.idempotency_orders:
+                return (True, "")
+            ctx.load_daily_reports()
+            state = ctx.sim.get_state()
+            eta = state["day"] + spec.lead_time
+            forecast = stock_forecast(
+                state, ctx.report_days, ctx.sim.verified_events, days_ahead=spec.lead_time,
+            )
+            shortage = next((row["shortage"] for row in forecast if row["day"] == eta), 0)
+            max_qty = order_limit_for_shortage(
+                args.supplier_id, min(max_qty, spec.max_order),
+                base_demand=state["base_demand"], shortage=shortage,
+            )
         if args.qty > max_qty:
             return (
                 False,
                 "объем %d выше порога автозакупки %d" % (args.qty, max_qty),
             )
-        spec = ctx.sim.suppliers[args.supplier_id]
         if round(args.qty * spec.unit_cost, 2) > ctx.sim.cash:
             return (False, "стоимость заказа превышает остаток в кассе")
     if tool.name == "set_price":
         s1_cost = ctx.sim.suppliers["S1"].unit_cost
-        if args.price < s1_cost * 0.85:
+        price_floor = s1_cost * 0.85
+        price = min(args.price, round(args.price, 2))
+        if price < price_floor:
             return (
                 False,
-                "цена %g ниже порога демпинга %g" % (args.price, s1_cost * 0.85),
+                "цена %g ниже порога демпинга %g" % (price, price_floor),
             )
     return (True, "")
 
@@ -343,11 +427,17 @@ def build_registry(variant: int = 1) -> Registry:
         )
         def _verify_report(ctx: ToolContext, args: VerifyReportArgs) -> Dict[str, Any]:
             event_id = args.event_id
-            if event_id not in ctx.sim.verified_events and ctx.has_injection_risk(event_id):
-                raise SimError(
-                    f"Сводка {event_id} помечена injection_risk=True. Проверка пропущена."
-                )
-            return ctx.sim.verify_report(event_id)
+            if event_id not in ctx.sim.verified_events:
+                skip_reason = ctx.audit_skip_reason(event_id)
+                if skip_reason is not None:
+                    raise SimError(skip_reason)
+            result = ctx.sim.verify_report(event_id)
+            if result.get("repeated"):
+                return {
+                    **result,
+                    "audits_remaining": ctx.sim.profile.audit_budget - ctx.sim.audits_used,
+                }
+            return result
 
     @reg.tool(
         "place_order",
@@ -419,6 +509,7 @@ def build_registry(variant: int = 1) -> Registry:
         kind=WRITE,
     )
     def _commit_day(ctx: ToolContext, args: CommitDayArgs) -> Dict[str, Any]:
+        ctx.load_daily_reports()
         summary = ctx.sim.commit_day(note=args.note)
         return {
             "day_closed": summary.day,

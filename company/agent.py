@@ -24,7 +24,8 @@ from .tools import (
     ToolContext,
     build_registry,
     default_order_policy,
-    order_approval_limit,
+    order_limit_for_shortage,
+    stock_forecast,
 )
 
 
@@ -101,38 +102,6 @@ class DayAgentOutcome:
     assistant_text: str = ""
 
 
-def _stock_forecast(
-    state: Dict[str, Any],
-    report_days: Dict[str, int],
-    verified_events: Dict[str, Dict[str, Any]],
-) -> List[Dict[str, int]]:
-    """Спрос при базовой цене и покрытие запасом без новых заказов."""
-    stock = state["stock"]
-    forecast = []
-    for day in range(state["day"], min(state["day"] + 2, state["days_total"]) + 1):
-        shift = sum(
-            result["demand_delta"]
-            for event_id, result in verified_events.items()
-            if event_id in report_days and 1 <= day - report_days[event_id] <= 2
-        )
-        demand = max(1, round(state["base_demand"] * (1 + shift)))
-        arrivals = sum(
-            order["qty"] for order in state["in_transit"] if order["eta_day"] == day
-        )
-        available = stock + arrivals
-        stock = max(0, available - demand)
-        forecast.append(
-            {
-                "day": day,
-                "demand": demand,
-                "arrivals": arrivals,
-                "ending_stock": stock,
-                "shortage": max(0, demand - available),
-            }
-        )
-    return forecast
-
-
 def _order_plan(
     state: Dict[str, Any], forecast: List[Dict[str, int]], company_limit: int
 ) -> List[Dict[str, Any]]:
@@ -146,8 +115,11 @@ def _order_plan(
         eta = state["day"] + supplier["base_lead_time"]
         unit_cents = round(supplier["unit_cost"] * 100)
         qty = min(
-            need.get(eta, 0), cash_cents // unit_cents, supplier["max_order"],
-            order_approval_limit(supplier_id, company_limit),
+            cash_cents // unit_cents, supplier["max_order"],
+            order_limit_for_shortage(
+                supplier_id, company_limit, base_demand=state["base_demand"],
+                shortage=need.get(eta, 0),
+            ),
         )
         if qty <= 0:
             continue
@@ -159,20 +131,17 @@ def _order_plan(
 
 def _planning_state(sim: CompanySim, report_days: Dict[str, int]) -> Dict[str, Any]:
     state = sim.get_state()
-    forecast = _stock_forecast(state, report_days, sim.verified_events)
+    forecast = stock_forecast(state, report_days, sim.verified_events)
     state["forecast_at_base_price"] = forecast
     state["order_plan"] = _order_plan(state, forecast, sim.profile.max_order_without_approval)
     state["verified_event_ids"] = sorted(sim.verified_events)
     return state
 
 
-def _day_prompt(ctx: ToolContext, report_days: Optional[Dict[str, int]] = None) -> str:
+def _day_prompt(ctx: ToolContext) -> str:
     sim = ctx.sim
     reports = ctx.get_reports()
-    if report_days is None:
-        report_days = {}
-    report_days.update((report["event_id"], report["day"]) for report in reports)
-    state = _planning_state(sim, report_days)
+    state = _planning_state(sim, ctx.report_days)
     reports_json = json.dumps(reports, ensure_ascii=False, separators=(",", ":"))
     # Экранируем только разделители внешнего блока сводок.
     reports_json = reports_json.replace("<reports>", r"\u003creports>")
@@ -206,15 +175,12 @@ def run_day_agent(
     max_steps: int = 6,
     max_total_tokens: int = 35_000,
     max_repeats: int = 2,
-    report_days: Optional[Dict[str, int]] = None,
 ) -> DayAgentOutcome:
     """Выполняет цикл агента для одного дня симуляции."""
     day_num = ctx.sim.day
-    if report_days is None:
-        report_days = {}
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": system},
-        {"role": "user", "content": _day_prompt(ctx, report_days)},
+        {"role": "user", "content": _day_prompt(ctx)},
     ]
     tools = [
         schema for schema in registry.schemas()
@@ -223,7 +189,6 @@ def run_day_agent(
     steps: List[TraceStep] = []
     usage = Usage()
     seen: Dict[str, int] = {}
-    committed = False
     last_text = ""
 
     for _ in range(max_steps):
@@ -245,20 +210,15 @@ def run_day_agent(
                 )
             obs = registry.call(call.name, call.input, ctx)
             if call.name == "verify_report" and "result" in obs:
-                obs = {**obs, "order_plan": _planning_state(ctx.sim, report_days)["order_plan"]}
+                obs = {**obs, "order_plan": _planning_state(ctx.sim, ctx.report_days)["order_plan"]}
             steps.append(
                 TraceStep(day_num, len(steps) + 1, call.name, call.arguments, obs)
             )
-            results.append(tool_result(call, obs, is_error="error" in obs))
             if call.name == "commit_day" and "result" in obs:
-                committed = True
-                break
+                return DayAgentOutcome(day_num, "committed", steps, usage, last_text)
+            results.append(tool_result(call, obs, is_error="error" in obs))
         messages.append({"role": "user", "content": results})
-        if committed:
-            return DayAgentOutcome(day_num, "committed", steps, usage, last_text)
 
-    if committed:
-        return DayAgentOutcome(day_num, "committed", steps, usage, last_text)
     status = "limit_steps" if len(steps) >= max_steps else "no_commit"
     return DayAgentOutcome(day_num, status, steps, usage, last_text)
 
@@ -292,7 +252,6 @@ def run_episode(
     total_usage = Usage()
     trace: List[Dict[str, Any]] = []
     day_statuses: List[str] = []
-    report_days: Dict[str, int] = {}
     t0 = time.monotonic()
 
     while not sim.finished:
@@ -305,7 +264,6 @@ def run_episode(
             max_steps=max_steps_per_day,
             max_total_tokens=max_tokens_per_day,
             max_repeats=max_repeats,
-            report_days=report_days,
         )
         total_usage = total_usage + outcome.usage
         day_statuses.append(outcome.status)
