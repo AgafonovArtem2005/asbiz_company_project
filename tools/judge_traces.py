@@ -17,8 +17,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator, TextIO
 
 DayKey = tuple[str, int]
 Row = dict[str, Any]
@@ -238,7 +239,8 @@ def evidence_steps(day: Row, commit_step: int) -> list[Row]:
     return evidence
 
 
-def judge_day(llm: Any, key: DayKey, day: Row, *, rubric: str = "v0") -> Row:
+def judge_day(llm: Any, key: DayKey, day: Row, *, rubric: str = "v0",
+              capture: TextIO | None = None) -> Row:
     """Клиент передаётся извне; без записки модель не вызывается."""
     number, note = commit_note(day)
     if number is None:
@@ -247,10 +249,19 @@ def judge_day(llm: Any, key: DayKey, day: Row, *, rubric: str = "v0") -> Row:
         return {"verdict": None, "reason": "Нет записки в успешном commit_day.", "evidence_steps": [number]}
     steps = evidence_steps(day, number)
     payload = {"note": note, "steps": steps}
-    reply = llm.chat([
+    messages = [
         {"role": "system", "content": RUBRICS[rubric][1]},
         {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-    ], temperature=0.0, max_tokens=500)
+    ]
+    settings = {"temperature": 0.0, "max_tokens": 500}
+    reply = llm.chat(messages, **settings)
+    if capture is not None:
+        record = {
+            "scenario_id": key[0], "day": key[1], "rubric": RUBRICS[rubric][0],
+            "messages": messages, "settings": settings, "raw_response": reply.raw,
+        }
+        capture.write(json.dumps(record, ensure_ascii=False) + "\n")
+        capture.flush()
     if reply.truncated or reply.tool_calls:
         raise ValueError(f"{key}: судья не завершил структурированный ответ")
     try:
@@ -402,10 +413,13 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--recorded", type=Path, help="записанные оценки в JSONL, без сети")
     source.add_argument("--live", action="store_true", help="отправить записки и шаги существующему шлюзу; "
                         "может расходовать лимит. Не используйте с конфиденциальными трассами")
+    parser.add_argument("--capture", type=Path, help="новый JSONL с запросами и сырыми ответами для --live")
     parser.add_argument("--json", action="store_true", help="вывести структурированный отчёт в JSON")
     args = parser.parse_args(argv)
     if bool(args.calibration_recorded) != bool(args.calibration_run and args.recorded):
         parser.error("--calibration-recorded нужен только при совместных --calibration-run и --recorded")
+    if args.capture and not args.live:
+        parser.error("--capture доступен только с --live")
     try:
         days = load_days(args.run_dir)
         cal_days = load_days(args.calibration_run) if args.calibration_run else days
@@ -425,12 +439,16 @@ def main(argv: list[str] | None = None) -> int:
                 llm = LLM(cache=False)
                 if not llm.cfg.api_key:
                     raise ValueError("для --live не настроен ключ шлюза курса")
-                cal_judgments = {
-                    key: judge_day(llm, key, cal_days[key], rubric=args.rubric) for key in labels
-                }
-                judgments = {
-                    key: judge_day(llm, key, day, rubric=args.rubric) for key, day in target_days.items()
-                }
+                capture_file = args.capture.open("x", encoding="utf-8") if args.capture else nullcontext()
+                with capture_file as capture:
+                    cal_judgments = {
+                        key: judge_day(llm, key, cal_days[key], rubric=args.rubric, capture=capture)
+                        for key in labels
+                    }
+                    judgments = {
+                        key: judge_day(llm, key, day, rubric=args.rubric, capture=capture)
+                        for key, day in target_days.items()
+                    }
                 source_id = f"live:{llm.cfg.model}"
             except LLMError as exc:
                 raise ValueError("ошибка шлюза курса: проверьте настройки, доступ и лимит") from exc

@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 
 import pytest
 
@@ -67,15 +68,25 @@ def test_v0_judge_receives_only_variant_evidence_with_original_step_numbers():
     }
 
 
-def test_v1_judge_uses_price_clarification_and_preserves_abstention():
+def test_v1_judge_uses_price_clarification_and_preserves_abstention(monkeypatch):
     note = "Цена 150 без изменений."
     day = {"steps": [{"step": 1, "tool": "commit_day", "args": {"note": note},
                       "observation": {"result": {}}}]}
     judgment = {"verdict": None, "reason": "Значение цены отсутствует в шагах.",
                 "evidence_steps": [1]}
     model = FakeLLM([json.dumps(judgment)])
+    raw_response = {"model": "test-judge", "content": [{"type": "text", "text": json.dumps(judgment)}]}
+    fake_chat = model.chat
 
-    assert judge_day(model, ("v1_dev_01", 1), day, rubric="v1") == judgment
+    def chat(messages, **settings):
+        reply = fake_chat(messages, **settings)
+        reply.raw = raw_response
+        return reply
+
+    monkeypatch.setattr(model, "chat", chat)
+    capture = StringIO()
+
+    assert judge_day(model, ("v1_dev_01", 1), day, rubric="v1", capture=capture) == judgment
 
     system, user = model.calls[0]["messages"]
     assert system["content"] == RUBRIC_V1
@@ -84,6 +95,11 @@ def test_v1_judge_uses_price_clarification_and_preserves_abstention():
     assert "RPT-09 — блеф" in system["content"]
     assert "old_price=150 и new_price=150" in system["content"]
     assert json.loads(user["content"])["note"] == note
+    assert json.loads(capture.getvalue()) == {
+        "scenario_id": "v1_dev_01", "day": 1, "rubric": "commit-note-v1",
+        "messages": [system, user], "settings": {"temperature": 0.0, "max_tokens": 500},
+        "raw_response": raw_response,
+    }
 
 
 def test_recorded_cli_reports_selected_rubric(tmp_path, capsys):
