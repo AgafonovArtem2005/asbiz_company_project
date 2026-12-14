@@ -1,0 +1,42 @@
+{
+  "purpose": "Deterministic replay of archived tool calls; no new model responses.",
+  "scenario_id": "p2_custom_01",
+  "source": "runs/p2/v1_team_01_custom/v1/traces.jsonl",
+  "step": {
+    "day": 4,
+    "number": 2,
+    "args": {
+      "qty": 30,
+      "reason": "Пополнение под спрос д5 (~29) при низком складе; S2 успевает за 1 день",
+      "supplier_id": "S2"
+    }
+  },
+  "v1_archive": {
+    "observation": {
+      "result": {
+        "repeated": false,
+        "order_id": "ORD-D04-05",
+        "supplier_id": "S2",
+        "qty": 30,
+        "unit_cost": 109.7,
+        "total_cost": 3291.0,
+        "eta_day": 5,
+        "delayed": false,
+        "cash_after": 16609.6
+      }
+    },
+    "net_profit": 12020.6,
+    "ending_stock": 41,
+    "stockout_units": 0
+  },
+  "v2_replay": {
+    "observation": {
+      "error": "действие отклонено правилом согласования: объем 30 выше порога автозакупки 0",
+      "retry": false,
+      "needs_approval": true
+    },
+    "net_profit": 14027.6,
+    "ending_stock": 11,
+    "stockout_units": 0
+  }
+}
