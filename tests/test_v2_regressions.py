@@ -70,17 +70,25 @@ def test_last_day_order_honors_positive_shortage_and_duplicate_id():
     assert sim.cash == pytest.approx(cash_before - placed["result"]["total_cost"])
 
 
-def test_text_after_refuted_report_can_recover_to_explicit_commit():
-    sim = CompanySim(generate_company_profile(1, TEAM), custom_scenario(1))
+@pytest.mark.parametrize("after_refutation", [True, False], ids=["refuted_report", "pending_order"])
+def test_text_can_recover_to_explicit_commit(after_refutation):
+    sim = CompanySim(generate_company_profile(1, TEAM), custom_scenario(int(after_refutation)))
     ctx = ToolContext(sim, approve=default_order_policy)
     verify = {"tool": "verify_report", "args": {"event_id": "RPT-01"}}
-    outcome = run_day(ctx, [verify, "План закупок описан.", COMMIT])
+    prefix = [verify] if after_refutation else []
+    model = FakeLLM([*prefix, "План закупок описан.", COMMIT])
+    outcome = run_day_agent(model, build_registry(1), ctx, "Правила агента")
 
-    assert outcome.steps[0].observation["result"]["verdict"] == "bluff"
+    if after_refutation:
+        assert outcome.steps[0].observation["result"]["verdict"] == "bluff"
+    else:
+        day_prompt = model.calls[0]["messages"][1]["content"]
+        state = json.loads(day_prompt.split("Состояние и заметки:\n", 1)[1].splitlines()[0])["state"]
+        assert state["order_plan"]
     assert outcome.status == "committed"
     assert outcome.steps[-1].tool == "commit_day"
     assert outcome.steps[-1].observation["result"]["day_closed"] == 1
-    assert sim.day == 2 and outcome.usage.calls == 3
+    assert sim.day == 2 and outcome.usage.calls == len(prefix) + 2
 
 
 def test_text_after_refuted_report_is_retried_only_once():

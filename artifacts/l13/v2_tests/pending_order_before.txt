@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/asbolgov/Documents/ChatGPT/учеба/company-p3-v2
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 5 items / 4 deselected / 1 selected
+
+tests/test_v2_regressions.py F                                           [100%]
+
+=================================== FAILURES ===================================
+___________ test_text_can_recover_to_explicit_commit[pending_order] ____________
+tests/test_v2_regressions.py:88: in test_text_can_recover_to_explicit_commit
+    assert outcome.status == "committed"
+E   AssertionError: assert 'no_commit' == 'committed'
+E
+E     - committed
+E     + no_commit
+=========================== short test summary info ============================
+FAILED tests/test_v2_regressions.py::test_text_can_recover_to_explicit_commit[pending_order]
+======================= 1 failed, 4 deselected in 0.07s ========================
+
+pytest exit code: 1
