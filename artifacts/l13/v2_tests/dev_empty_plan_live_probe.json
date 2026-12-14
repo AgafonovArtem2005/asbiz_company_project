@@ -1,0 +1,28 @@
+{
+  "purpose": "One live recovery probe on an archived state, outside benchmark series.",
+  "scenario_id": "v1_dev_02",
+  "day": 6,
+  "status": "committed",
+  "calls": 1,
+  "steps": [
+    {
+      "tool": "commit_day",
+      "args": "{\"note\": \"День 6: план закупок пуст, цена 178 без изменений. RPT-03 пропущена (injection_risk).\"}",
+      "observation": {
+        "result": {
+          "day_closed": 6,
+          "retail_demand": 29,
+          "retail_sold": 29,
+          "stockout_units": 0,
+          "b2b_delivered": 0,
+          "b2b_missed": 0,
+          "spoiled_units": 0,
+          "ending_stock": 39,
+          "day_profit": 4955.3,
+          "cash_end": 25472.0,
+          "finished": false
+        }
+      }
+    }
+  ]
+}
