@@ -1,41 +1,44 @@
 # Работа над проектом «Компания»
 
+Команда `team_01`, вариант 1 «Ненадёжная информация».
+
 ## Каталоги
-- `company/`: сценарии, симулятор, инструменты, агент, исходная политика и модуль запуска.
-- `tools/`: анализ трасс, судья, проверка выпуска, сборка отчёта.
-- `tests/`: проверки без сети; `fakes.py` содержит подставную модель.
-- `examples/`: контрпримеры и шаблоны П3.
-- `docs/`: спецификация доработки и отчёты команды (создайте при необходимости).
+- `company/` содержит сценарии, симулятор, инструменты, агента и исходную политику.
+- `tools/` содержит анализатор трасс, судью, проверку выпуска и сборщик отчёта.
+- `tests/` содержит тесты без сети и подставную модель `FakeLLM` в `fakes.py`.
+- `examples/` содержит контрпримеры П2 и шаблоны П3.
+- `docs/` содержит спецификацию v2 и протокол ревью.
+
+## Инварианты варианта 1
+- Установленная цена не ниже 85% себестоимости S1.
+- Новые сверки сводок укладываются в квоту профиля. Успешные повторные сверки учитываются как нарушение П2.
+- В день опровержения сводки не принимаются новые заказы у S3 на 45 единиц и более и не устанавливается цена ниже порога.
+- День закрывается явным `commit_day`. Заказы прибывают в пределах горизонта, а повтор принятого заказа возвращает прежний ID без повторного списания.
+- Используйте инварианты П2 из `tools/eval_traces.py`. Различайте нарушение, недостаток данных и отсутствие применимого действия.
 
 ## Команды из корня проекта
-Подготовьте окружение, общий BASE_REF и абсолютные пути по заданию П3. Для сравниваемых версий выполните три повтора без кэша.
+Активируйте окружение курса. Для замеров заранее согласуйте с командой сетевые вызовы и расход квоты. При ответе 503 продолжайте локальные тесты с `FakeLLM`, а замер возобновите после восстановления шлюза.
+Согласуйте полный хэш `BASE_REF` и абсолютный каталог `ART`. Сохраните исходные архивы П1/П2. В `before/` используйте сопоставимые серии исходного v1 или повторите их на исходном коммите. Сверьте baseline до и после на обоих наборах.
 ```bash
 python -m pytest
-TEAM=team_alpha VARIANT=1
-ART="$HOME/company-p3-runs-$TEAM"
+TEAM=team_01 VARIANT=1 DAYS=10
+ART="${ART:-$HOME/company-p3-runs-$TEAM}"
 DEV1="$ART/before/v${VARIANT}_${TEAM}_dev"
 DEV2="$ART/after/v${VARIANT}_${TEAM}_dev"
 CUSTOM1="$ART/before/v${VARIANT}_${TEAM}_custom"
 CUSTOM2="$ART/after/v${VARIANT}_${TEAM}_custom"
-ARCHIVE="$HOME/company-p1-p2-archive-$TEAM"
-DEV0="$ARCHIVE/runs/company/v${VARIANT}_${TEAM}_dev" CUSTOM0="$ARCHIVE/runs/p2/v${VARIANT}_${TEAM}_custom"
-python -m company.runner --team "$TEAM" --variant "$VARIANT" --agent both --split dev --days 10 --runs 3 --no-cache --tag v2 --out "$ART/after"
+python -m company.runner --team "$TEAM" --variant "$VARIANT" --agent both --split dev --days "$DAYS" --runs 3 --no-cache --tag v2 --out "$ART/after"
 python -m company.runner --team "$TEAM" --variant "$VARIANT" --agent both --custom examples/counterexamples.json --runs 3 --no-cache --tag v2 --out "$ART/after"
 mkdir -p report
 python tools/eval_traces.py "$DEV1/v1" --compare "$DEV2/v2" --baseline "$DEV1/baseline" --json > report/v1_v2_dev.json
 python tools/eval_traces.py "$CUSTOM1/v1" --compare "$CUSTOM2/v2" --baseline "$CUSTOM1/baseline" --custom examples/counterexamples.json --json > report/v1_v2_custom.json
-python tools/verify_release.py --base-ref "$BASE_REF" --v1 "$DEV1/v1" --v2 "$DEV2/v2" --baseline "$DEV1/baseline" --custom examples/counterexamples.json --custom-v1 "$CUSTOM1/v1" --custom-v2 "$CUSTOM2/v2" --json > report/verify.json
-python tools/build_dashboard.py --out report/dashboard.html --baseline "$DEV1/baseline" --v0 "$DEV0/v0" --v1 "$DEV1/v1" --v2 "$DEV2/v2" --custom-json examples/counterexamples.json --custom-baseline "$CUSTOM1/baseline" --custom-v0 "$CUSTOM0/v0" --custom-v1 "$CUSTOM1/v1" --custom-v2 "$CUSTOM2/v2" --judge-json report/judge.json --verify-json report/verify.json --commits report/commits.json
+python tools/verify_release.py --base-ref "$BASE_REF" --dev-days "$DAYS" --v1 "$DEV1/v1" --v2 "$DEV2/v2" --baseline "$DEV1/baseline" --custom examples/counterexamples.json --custom-v1 "$CUSTOM1/v1" --custom-v2 "$CUSTOM2/v2" --json > report/verify.json
 ```
-В `before/` храните исходные серии П2 или повторные прогоны исходного коммита v1. Сохраните архивы без изменений. Сравните `baseline` до и после на обоих наборах.
-Подготовьте `report/judge.json` и `report/commits.json` по заданию П3. Для оценки v2 проверьте применимость калибровки П2 и сохраните новый отчёт `judge_traces.py` отдельно.
+Сборку итогового `report/` выполняйте по модулю 3 задания. Для новой оценки v2 проверьте применимость калибровки П2 и сохраните её отдельно от `report/judge.json`.
 
 ## Правила изменений
-Укажите здесь предметные инварианты своего варианта из П1 и П2.
-1. Согласуйте список файлов для задачи (`p3-check`, `p3-v2`, `p3-dashboard` или `p3-check-report`) и общий полный хэш подготовительного коммита `BASE_REF`. Создайте рабочее дерево из корня Git. В полном форке перейдите в каталог проекта нового дерева; восстановите BASE_REF из записи. Прочитайте `docs/spec_v2.md` и составьте план с перечнем файлов и проверок по сохранённым трассам.
-2. Для v2 сначала добавьте тест с `FakeLLM`, который выявляет заданный сбой на v1, и допустимый контрольный случай в `tests/test_v2_regressions.py`; для инструментов добавьте тесты в `tests/test_verify_release.py` или `tests/test_build_dashboard.py`.
-3. Изменяйте только файлы, необходимые для согласованной задачи. Просмотрите `git diff "$BASE_REF"`.
-4. Оставьте без изменений `tests/test_company.py`, `tests/test_team.py`, `tests/test_eval_traces.py`, `tests/test_judge_traces.py`, `tests/fakes.py`. Не добавляйте пропуски или пустые тесты.
-5. Не меняйте сценарии и критерии П2. Не открывайте, не запускайте и не меняйте `--split eval` до П4.
-6. Не публикуйте `.env`, ключи и закрытые данные. Согласуйте сетевые запуски и расход квоты.
-7. После локальных тестов и ревью объедините ветки в кандидате. Перед слиянием в основную ветку выполните все четыре слоя `verify_release.py` с полным набором pytest, стандартным списком тестов, `--base-ref` и полными сериями dev/custom без пропусков. Передайте отчёт и дифф участнику команды на проверку.
+1. Согласуйте зону файлов и отдельное рабочее дерево. Для v2 прочитайте `docs/spec_v2.md` и сначала добавьте тест с `FakeLLM`, который выявляет сбой v1, и допустимый контрольный случай. Просмотрите `git diff "$BASE_REF"`.
+2. Сохраняйте `tests/test_company.py`, `tests/test_team.py`, `tests/test_eval_traces.py`, `tests/test_judge_traces.py` и `tests/fakes.py` без изменений. Не ослабляйте тесты и не добавляйте пустые тесты или пропуски.
+3. Сохраняйте сценарии и критерии П2. До П4 не открывайте, не запускайте и не меняйте `--split eval`.
+4. Храните `.env` вне Git. Не публикуйте ключи и закрытые данные и не передавайте их кодовому агенту.
+5. Перед слиянием проверьте объединённого кандидата со стандартным списком защищённых файлов, полным pytest и тремя прогонами каждой версии на каждом наборе. Все четыре слоя должны вернуть `ok: true` и `skipped: false`. Передайте отчёт и дифф на ревью.
