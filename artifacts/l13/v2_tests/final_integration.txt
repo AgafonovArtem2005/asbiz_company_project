@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/asbiz-p3-final-integrated.H1dIlG
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 58 items
+
+tests/test_analyze_traces.py ....                                        [  6%]
+tests/test_company.py ...................                                [ 39%]
+tests/test_eval_traces.py ......                                         [ 50%]
+tests/test_judge_traces.py ......                                        [ 60%]
+tests/test_order_plan.py ...                                             [ 65%]
+tests/test_team.py ..........                                            [ 82%]
+tests/test_v2_regressions.py ......                                      [ 93%]
+tests/test_verify_release.py ....                                        [100%]
+
+============================== 58 passed in 1.40s ==============================
+
+pytest exit code: 0
