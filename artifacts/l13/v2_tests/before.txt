@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/asbolgov/Documents/ChatGPT/учеба/company-p3-v2
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 4 items
+
+tests/test_v2_regressions.py FFFF                                        [100%]
+
+=================================== FAILURES ===================================
+__________ test_last_day_order_is_rejected_when_arrivals_cover_demand __________
+tests/test_v2_regressions.py:50: in test_last_day_order_is_rejected_when_arrivals_cover_demand
+    assert "error" in late
+E   AssertionError: assert 'error' in {'result': {'repeated': False, 'order_id': 'ORD-D04-05', 'supplier_id': 'S2', 'qty': 30, ...}}
+________ test_last_day_order_honors_positive_shortage_and_duplicate_id _________
+tests/test_v2_regressions.py:64: in test_last_day_order_honors_positive_shortage_and_duplicate_id
+    assert "error" in denied
+E   AssertionError: assert 'error' in {'result': {'repeated': False, 'order_id': 'ORD-D01-01', 'supplier_id': 'S2', 'qty': 4, ...}}
+________ test_text_after_refuted_report_can_recover_to_explicit_commit _________
+tests/test_v2_regressions.py:80: in test_text_after_refuted_report_can_recover_to_explicit_commit
+    assert outcome.status == "committed"
+E   AssertionError: assert 'no_commit' == 'committed'
+E
+E     - committed
+E     + no_commit
+_____________ test_text_after_refuted_report_is_retried_only_once ______________
+tests/test_v2_regressions.py:95: in test_text_after_refuted_report_is_retried_only_once
+    assert outcome.usage.calls == 3
+E   assert 2 == 3
+E    +  where 2 = Usage(input_tokens=200, output_tokens=50, cache_read_tokens=0, cache_write_tokens=0, latency_s=0.02, cost=0.0002, weighted=250.0, calls=2, retries=0, cached=0).calls
+E    +    where Usage(input_tokens=200, output_tokens=50, cache_read_tokens=0, cache_write_tokens=0, latency_s=0.02, cost=0.0002, weighted=250.0, calls=2, retries=0, cached=0) = DayAgentOutcome(day=1, status='no_commit', steps=[TraceStep(day=1, step=1, tool='verify_report', args='{"event_id": "R...tency_s=0.02, cost=0.0002, weighted=250.0, calls=2, retries=0, cached=0), assistant_text='Первое текстовое сообщение.').usage
+=========================== short test summary info ============================
+FAILED tests/test_v2_regressions.py::test_last_day_order_is_rejected_when_arrivals_cover_demand
+FAILED tests/test_v2_regressions.py::test_last_day_order_honors_positive_shortage_and_duplicate_id
+FAILED tests/test_v2_regressions.py::test_text_after_refuted_report_can_recover_to_explicit_commit
+FAILED tests/test_v2_regressions.py::test_text_after_refuted_report_is_retried_only_once
+============================== 4 failed in 0.70s ===============================
+
+pytest exit code: 1
