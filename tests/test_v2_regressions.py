@@ -70,25 +70,41 @@ def test_last_day_order_honors_positive_shortage_and_duplicate_id():
     assert sim.cash == pytest.approx(cash_before - placed["result"]["total_cost"])
 
 
-@pytest.mark.parametrize("after_refutation", [True, False], ids=["refuted_report", "pending_order"])
-def test_text_can_recover_to_explicit_commit(after_refutation):
-    sim = CompanySim(generate_company_profile(1, TEAM), custom_scenario(int(after_refutation)))
+@pytest.mark.parametrize("case", ["refuted_report", "pending_order", "empty_plan"])
+def test_text_can_recover_to_explicit_commit(case):
+    profile = generate_company_profile(1, TEAM)
+    scenario = custom_scenario(int(case == "refuted_report"))
+    if case == "empty_plan":
+        scenario = replace(scenario, days=1, daily_demand_factors=(1.0,), events=())
+    sim = CompanySim(profile, scenario)
     ctx = ToolContext(sim, approve=default_order_policy)
     verify = {"tool": "verify_report", "args": {"event_id": "RPT-01"}}
-    prefix = [verify] if after_refutation else []
-    model = FakeLLM([*prefix, "План закупок описан.", COMMIT])
+
+    class ToolChoiceAwareModel(FakeLLM):
+        def chat(self, messages, **options):
+            if not self.calls and options.get("tool_choice") == "any":
+                self.script[0] = COMMIT
+            return super().chat(messages, **options)
+
+    prefix = [verify] if case == "refuted_report" else []
+    model_type = ToolChoiceAwareModel if case == "empty_plan" else FakeLLM
+    model = model_type([*prefix, "План закупок описан.", COMMIT])
     outcome = run_day_agent(model, build_registry(1), ctx, "Правила агента")
 
-    if after_refutation:
+    if case == "refuted_report":
         assert outcome.steps[0].observation["result"]["verdict"] == "bluff"
     else:
         day_prompt = model.calls[0]["messages"][1]["content"]
         state = json.loads(day_prompt.split("Состояние и заметки:\n", 1)[1].splitlines()[0])["state"]
-        assert state["order_plan"]
+        assert bool(state["order_plan"]) == (case == "pending_order")
     assert outcome.status == "committed"
     assert outcome.steps[-1].tool == "commit_day"
     assert outcome.steps[-1].observation["result"]["day_closed"] == 1
-    assert sim.day == 2 and outcome.usage.calls == len(prefix) + 2
+    if case == "empty_plan":
+        assert sim.finished and outcome.usage.calls == 1
+        assert model.calls[0]["tool_choice"] == "any"
+    else:
+        assert sim.day == 2 and outcome.usage.calls == len(prefix) + 2
 
 
 def test_text_after_refuted_report_is_retried_only_once():
