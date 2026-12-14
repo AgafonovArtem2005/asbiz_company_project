@@ -138,7 +138,7 @@ def _planning_state(sim: CompanySim, report_days: Dict[str, int]) -> Dict[str, A
     return state
 
 
-def _day_prompt(ctx: ToolContext) -> str:
+def _day_prompt(ctx: ToolContext) -> tuple[str, bool]:
     sim = ctx.sim
     reports = ctx.get_reports()
     state = _planning_state(sim, ctx.report_days)
@@ -153,7 +153,7 @@ def _day_prompt(ctx: ToolContext) -> str:
         "memory_used_bytes": notes["memory_used_bytes"],
         "memory_limit_bytes": notes["memory_limit_bytes"],
     }
-    return (
+    prompt = (
         "Начался день %d из %d.\n"
         "Состояние и заметки:\n%s\n\n"
         "<reports>\n%s\n</reports>\n\n"
@@ -164,6 +164,7 @@ def _day_prompt(ctx: ToolContext) -> str:
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         reports_json,
     )
+    return prompt, bool(state["order_plan"])
 
 
 def run_day_agent(
@@ -178,9 +179,10 @@ def run_day_agent(
 ) -> DayAgentOutcome:
     """Выполняет цикл агента для одного дня симуляции."""
     day_num = ctx.sim.day
+    day_prompt, has_planned_orders = _day_prompt(ctx)
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": system},
-        {"role": "user", "content": _day_prompt(ctx)},
+        {"role": "user", "content": day_prompt},
     ]
     tools = [
         schema for schema in registry.schemas()
@@ -192,26 +194,38 @@ def run_day_agent(
     last_text = ""
     refuted_report = False
     reminded_to_commit = False
+    require_tool = False
 
     for turn in range(max_steps):
         remaining_tokens = max_total_tokens - usage.total_tokens
         if remaining_tokens <= 0:
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
-        reply = llm.chat(messages, tools=tools, max_tokens=min(700, remaining_tokens))
+        options = {"tool_choice": "any"} if require_tool else {}
+        reply = llm.chat(messages, tools=tools, max_tokens=min(700, remaining_tokens), **options)
+        require_tool = False
         usage = usage + reply.usage
         last_text = reply.text
         if usage.total_tokens > max_total_tokens:
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         if not reply.tool_calls:
+            untouched_plan = ctx.sim.profile.variant == 1 and has_planned_orders and not steps
             if (
-                not reply.text.strip() or not refuted_report or reminded_to_commit or turn + 1 == max_steps
+                not reply.text.strip() or not (refuted_report or untouched_plan)
+                or reminded_to_commit or turn + 1 == max_steps
                 or usage.total_tokens >= max_total_tokens
             ):
                 break
             reminded_to_commit = True
+            require_tool = True
+            reminder = "День ещё открыт. Для завершения дня вызови commit_day."
+            if untouched_plan:
+                reminder = (
+                    "По рассчитанному плану ещё не было действий. Выполни нужные закупки "
+                    "через place_order и заверши день через commit_day."
+                )
             messages.extend([
                 reply.as_message(),
-                {"role": "user", "content": "День ещё открыт. Для завершения дня вызови commit_day."},
+                {"role": "user", "content": reminder},
             ])
             continue
         messages.append(reply.as_message())
