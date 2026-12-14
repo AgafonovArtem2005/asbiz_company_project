@@ -1,0 +1,39 @@
+{
+  "purpose": "Replay of the archived prefix and first model response; the recovery tool call is supplied by FakeLLM.",
+  "scenario_id": "v1_dev_03",
+  "run": "run_2",
+  "day": 4,
+  "archived": {
+    "status": "no_commit",
+    "steps": [],
+    "calls": 1
+  },
+  "pending_order_plan": [
+    {
+      "supplier_id": "S1",
+      "qty": 22,
+      "eta_day": 6
+    }
+  ],
+  "revised_replay": {
+    "status": "committed",
+    "calls": 2,
+    "recovery_tool_choice": "any",
+    "tool": "commit_day",
+    "observation": {
+      "result": {
+        "day_closed": 4,
+        "retail_demand": 46,
+        "retail_sold": 46,
+        "stockout_units": 0,
+        "b2b_delivered": 0,
+        "b2b_missed": 0,
+        "spoiled_units": 0,
+        "ending_stock": 11,
+        "day_profit": 7853.7,
+        "cash_end": 24414.1,
+        "finished": false
+      }
+    }
+  }
+}
