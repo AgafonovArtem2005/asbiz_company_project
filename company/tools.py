@@ -358,14 +358,16 @@ def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool,
     profile = ctx.sim.profile
     if tool.name == "place_order":
         spec = ctx.sim.suppliers[args.supplier_id]
+        key = order_idempotency_key(ctx.trace_id, ctx.sim.day, args.supplier_id, args.qty)
+        if key in ctx.sim.idempotency_orders:
+            return (True, "")
+
         max_qty = profile.max_order_without_approval
-        if args.supplier_id == "S3":
-            key = order_idempotency_key(ctx.trace_id, ctx.sim.day, args.supplier_id, args.qty)
-            if key in ctx.sim.idempotency_orders:
-                return (True, "")
+        eta = ctx.sim.day + spec.lead_time
+        arrives_on_last_day = profile.variant == 1 and eta == ctx.sim.scenario.days
+        if args.supplier_id == "S3" or arrives_on_last_day:
             ctx.load_daily_reports()
             state = ctx.sim.get_state()
-            eta = state["day"] + spec.lead_time
             forecast = stock_forecast(
                 state, ctx.report_days, ctx.sim.verified_events, days_ahead=spec.lead_time,
             )

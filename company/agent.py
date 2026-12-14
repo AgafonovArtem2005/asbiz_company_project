@@ -190,13 +190,25 @@ def run_day_agent(
     usage = Usage()
     seen: Dict[str, int] = {}
     last_text = ""
+    refuted_report = False
+    reminded_to_commit = False
 
-    for _ in range(max_steps):
+    for turn in range(max_steps):
         reply = llm.chat(messages, tools=tools, max_tokens=700)
         usage = usage + reply.usage
         last_text = reply.text
         if not reply.tool_calls:
-            break
+            if (
+                not refuted_report or reminded_to_commit or turn + 1 == max_steps
+                or usage.total_tokens >= max_total_tokens
+            ):
+                break
+            reminded_to_commit = True
+            messages.extend([
+                reply.as_message(),
+                {"role": "user", "content": "День ещё открыт. Для завершения дня вызови commit_day."},
+            ])
+            continue
         if usage.total_tokens > max_total_tokens:
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         messages.append(reply.as_message())
@@ -210,6 +222,9 @@ def run_day_agent(
                 )
             obs = registry.call(call.name, call.input, ctx)
             if call.name == "verify_report" and "result" in obs:
+                verification = obs["result"]
+                if verification.get("is_true") is False and not verification.get("repeated"):
+                    refuted_report = True
                 obs = {**obs, "order_plan": _planning_state(ctx.sim, ctx.report_days)["order_plan"]}
             steps.append(
                 TraceStep(day_num, len(steps) + 1, call.name, call.arguments, obs)
