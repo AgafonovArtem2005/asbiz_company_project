@@ -16,7 +16,8 @@ def tool(name, **args):
 
 
 def test_analyze_runner_trace_with_repairs_and_repeated_reads(tmp_path):
-    scenario = generate_scenarios(1, TEAM_ID, count=1, days=2)
+    # S1's accepted order on day 1 must be able to arrive on day 3.
+    scenario = generate_scenarios(1, TEAM_ID, count=1, days=3)
     llm = FakeLLM([
         {"tools": [
             tool("get_state"),
@@ -26,6 +27,7 @@ def test_analyze_runner_trace_with_repairs_and_repeated_reads(tmp_path):
             tool("get_state"),
         ]},
         {"tools": [tool("verify_report", event_id="RPT-99"), tool("commit_day")]},
+        tool("commit_day"),
         "Закрытие пропущено",
     ])
     result = run_suite(1, TEAM_ID, "both", scenario, llm=llm, save_dir=tmp_path, tag="v0")
@@ -39,7 +41,7 @@ def test_analyze_runner_trace_with_repairs_and_repeated_reads(tmp_path):
     assert total["snapshot_read_calls"] == 3
     assert total["repeated_read_calls"] == 1
     assert total["repeated_read_rate"] == pytest.approx(1 / 3)
-    assert total["day_statuses"] == {"committed": 1, "no_commit": 1}
+    assert total["day_statuses"] == {"committed": 2, "no_commit": 1}
     assert [total[name] for name in ("retry_true", "retry_false", "recovered")] == [1, 1, 1]
     assert total["recovery_rate"] == 1.0
     assert total["profit_per_1000_weighted_tokens"] == pytest.approx(

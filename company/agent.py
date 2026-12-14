@@ -194,12 +194,17 @@ def run_day_agent(
     reminded_to_commit = False
 
     for turn in range(max_steps):
-        reply = llm.chat(messages, tools=tools, max_tokens=700)
+        remaining_tokens = max_total_tokens - usage.total_tokens
+        if remaining_tokens <= 0:
+            return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
+        reply = llm.chat(messages, tools=tools, max_tokens=min(700, remaining_tokens))
         usage = usage + reply.usage
         last_text = reply.text
+        if usage.total_tokens > max_total_tokens:
+            return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         if not reply.tool_calls:
             if (
-                not refuted_report or reminded_to_commit or turn + 1 == max_steps
+                not reply.text.strip() or not refuted_report or reminded_to_commit or turn + 1 == max_steps
                 or usage.total_tokens >= max_total_tokens
             ):
                 break
@@ -209,8 +214,6 @@ def run_day_agent(
                 {"role": "user", "content": "День ещё открыт. Для завершения дня вызови commit_day."},
             ])
             continue
-        if usage.total_tokens > max_total_tokens:
-            return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         messages.append(reply.as_message())
         results = []
         for call in reply.tool_calls:

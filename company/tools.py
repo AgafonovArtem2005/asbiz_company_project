@@ -364,6 +364,8 @@ def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool,
 
         max_qty = profile.max_order_without_approval
         eta = ctx.sim.day + spec.lead_time
+        if profile.variant == 1 and eta > ctx.sim.scenario.days:
+            return (False, "поставка прибудет после окончания сценария")
         arrives_on_last_day = profile.variant == 1 and eta == ctx.sim.scenario.days
         if args.supplier_id == "S3" or arrives_on_last_day:
             ctx.load_daily_reports()
