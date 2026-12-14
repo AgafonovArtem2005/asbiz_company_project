@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/asbolgov/Documents/ChatGPT/учеба/company-p3-v2
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 54 items
+
+tests/test_analyze_traces.py ....                                        [  7%]
+tests/test_company.py ...................                                [ 42%]
+tests/test_eval_traces.py ......                                         [ 53%]
+tests/test_judge_traces.py ......                                        [ 64%]
+tests/test_order_plan.py ...                                             [ 70%]
+tests/test_team.py ..........                                            [ 88%]
+tests/test_v2_regressions.py ......                                      [100%]
+
+============================== 54 passed in 0.11s ==============================
+
+pytest exit code: 0

@@ -188,35 +188,34 @@ def run_day_agent(
         schema for schema in registry.schemas()
         if schema["name"] not in ("get_state", "get_reports")
     ]
+    unreliable_info = ctx.sim.profile.variant == 1
+    tool_options = {"tool_choice": "any"} if unreliable_info else {}
     steps: List[TraceStep] = []
     usage = Usage()
     seen: Dict[str, int] = {}
     last_text = ""
     refuted_report = False
     reminded_to_commit = False
-    require_tool = False
 
     for turn in range(max_steps):
         remaining_tokens = max_total_tokens - usage.total_tokens
         if remaining_tokens <= 0:
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
-        options = {"tool_choice": "any"} if require_tool else {}
-        reply = llm.chat(messages, tools=tools, max_tokens=min(700, remaining_tokens), **options)
-        require_tool = False
+        reply = llm.chat(messages, tools=tools, max_tokens=min(700, remaining_tokens), **tool_options)
         usage = usage + reply.usage
         last_text = reply.text
         if usage.total_tokens > max_total_tokens:
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         if not reply.tool_calls:
-            untouched_plan = ctx.sim.profile.variant == 1 and has_planned_orders and not steps
+            untouched_plan = unreliable_info and has_planned_orders and not steps
+            truncated = unreliable_info and reply.truncated
             if (
-                not reply.text.strip() or not (refuted_report or untouched_plan)
+                not reply.text.strip() or not (refuted_report or untouched_plan or truncated)
                 or reminded_to_commit or turn + 1 == max_steps
                 or usage.total_tokens >= max_total_tokens
             ):
                 break
             reminded_to_commit = True
-            require_tool = True
             reminder = "День ещё открыт. Для завершения дня вызови commit_day."
             if untouched_plan:
                 reminder = (
