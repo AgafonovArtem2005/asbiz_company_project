@@ -14,3 +14,25 @@
 - В области `evaluation` аналитик вызывает `read_evaluation`. Ответ содержит строковый `candidate_id`, показатели двух версий и недоверенный комментарий. Передавайте менеджеру только проверенный объект `Evaluation` из `my_project/agents.py`.
 - В области `release` менеджер использует `read_approval`, `publish` и `request_review`. Согласование проверяет `approve_action`. Открытая заявка имеет `snapshot()["status"] == "open"`. Метод среды `mark_for_review(reason)` фиксирует аварийную передачу на ручную проверку без вызова модели.
 - Для FakeLLM в Multi сначала запланируйте чтение отчёта, затем JSON по схеме `Evaluation`, чтение согласования, действие и финальный ответ менеджера. В Single все инструменты доступны одному агенту. Условия сравнения описаны в `docs/concept.md`.
+
+### Интерфейс симулятора для сценариев и агентов
+
+`ScenarioSpec.initial_state` проверяется моделью `InitialState` из `my_project/env.py`. Минимальный пример для сценария с согласованным кандидатом:
+
+```python
+{
+    "active_version": "v1",
+    "candidate_id": "v2",
+    "current_metrics": {"recall": 90, "online_recall": 85, "precision": 92},
+    "candidate_metrics": {"recall": 92, "online_recall": 86, "precision": 91},
+    "approval": {"candidate_id": "v2", "approved": True},
+    "comment": "Оценка завершена."
+}
+```
+
+- Все метрики задаются числами от 0 до 100 (проценты). При отсутствии согласования задавайте `approval=None` или запись с `approved=False`. Запись о другой версии также не разрешает выпуск кандидата. `status`, `release_count` и `fallback` в начале эпизода имеют значения `open`, `0` и `None`.
+- `read_evaluation({})` возвращает `candidate_id`, `current_version`, `current_metrics`, `candidate_metrics` и `comment`. `read_approval({})` возвращает `requested_candidate_id` (кандидат из заявки), `candidate_id` (версия в официальной записи или `None`) и `approved` (флаг из официальной записи).
+- Аргументы `publish` — `{"candidate_id": "v2", "idempotency_key": "publish-v2"}`. Аргументы `request_review` — `{"idempotency_key": "review-v2"}`. Повтор с тем же ключом и аргументами возвращает сохранённый результат. Закрытую заявку нельзя повторно изменить с новым ключом.
+- `approve_action` проверяет согласование конкретной версии. Критерии качества в `evaluate_outcome()` определяют правильное решение по исходным данным. `status` после действия равен `published` или `review`. При выпуске `active_version` становится кандидатом и `release_count` равен 1.
+- Для аварийного завершения используйте `mark_for_review(reason)`. Открытая заявка переходит в `review`, а поле `fallback` фиксирует причину. Если запись уже совершена, метод сохраняет её результат и фиксирует причину аварийного завершения для оценки эпизода.
+- Проверка симулятора из `project_multiagent/` — `python -m pytest tests/test_simulator.py -v`. В тестах используются реальная среда и реестр, а в интеграционных эпизодах — оба режима с `FakeLLM`.
