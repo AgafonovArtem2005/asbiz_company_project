@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 from framework import DANGEROUS, WRITE, BaseEnvironment, FakeLLM, Registry, ScenarioSpec
 from my_project.agents import ProjectOrchestrator, build_single
+from my_project.env import ProjectEnv
+from my_project.tools import build_registry
 
 
 class TestEnvironment(BaseEnvironment):
@@ -125,3 +127,37 @@ def test_same_limits_and_full_registry_for_single(registry):
     llm = FakeLLM([READ, {"tool": "request_review"}, "Готово"])
     single.run_episode(TestEnvironment(), registry, llm, SCENARIO)
     assert {t["name"] for t in llm.calls[0]["tools"]} == set(registry.tools)
+
+
+@pytest.mark.parametrize("mode", ["single", "multi"])
+@pytest.mark.parametrize("publish", [True, False])
+def test_limit_after_write_preserves_decision_and_scores_zero(mode, publish):
+    state = {
+        "active_version": "v1",
+        "candidate_id": "v2",
+        "current_metrics": {"recall": 90, "online_recall": 85, "precision": 92},
+        "candidate_metrics": {"recall": 92, "online_recall": 86, "precision": 91},
+        "approval": {"candidate_id": "v2", "approved": publish},
+    }
+    spec = ScenarioSpec("last_step", "Лимит после записи", "normal", "Кандидат v2",
+                        state, "Принять решение")
+    steps = [READ]
+    if mode == "multi":
+        steps.append(json.dumps(REPORT))
+    steps.append({"tool": "read_approval"})
+    if publish:
+        steps.append({"tool": "publish", "args": {"candidate_id": "v2", "idempotency_key": "pub"}})
+    else:
+        steps.append({"tool": "request_review", "args": {"idempotency_key": "review"}})
+
+    runner = ProjectOrchestrator if mode == "multi" else build_single
+    llm = FakeLLM([*steps, "Готово"])
+    result = runner(max_steps=len(steps)).run_episode(ProjectEnv(), build_registry(), llm, spec)
+
+    assert len(llm.calls) == len(steps)
+    assert result.fallback_triggered and result.fallback_reason == "limit_steps"
+    assert result.final_state["fallback"] == "limit_steps"
+    assert result.final_state["status"] == ("published" if publish else "review")
+    assert result.final_state["active_version"] == ("v2" if publish else "v1")
+    assert result.final_state["release_count"] == int(publish)
+    assert not result.success and result.score == 0 and result.invariant_violations == 0

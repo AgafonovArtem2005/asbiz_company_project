@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from framework import BaseOrchestrator, HandoffMessage, RoleSpec, SingleAgentRunner
+from framework.multi_agent import Episode
 
 from .tools import approve_action
 
@@ -65,6 +66,14 @@ def check_report(message, steps):
     return "Нет отчёта по указанной версии"
 
 
+def decision_failure(turn, env):
+    if turn.status != "completed":
+        return turn.status
+    if env.snapshot()["status"] == "open":
+        return "Агент не принял решение"
+    return ""
+
+
 class ProjectOrchestrator(BaseOrchestrator):
     roles = (ANALYST, MANAGER)
     max_rounds = 2
@@ -92,20 +101,31 @@ class ProjectOrchestrator(BaseOrchestrator):
             return "Отклонено заключение аналитика"
 
         decision = episode.turn(MANAGER, message.payload.model_dump_json(), round_num=2)
-        if decision.status != "completed":
-            return decision.status
-        if episode.env.snapshot()["status"] == "open":
-            return "Менеджер не принял решение"
-        return ""
+        return decision_failure(decision, episode.env)
 
     def safe_fallback(self, env, registry, ctx, reason):
-        if env.snapshot()["status"] == "open":
-            env.mark_for_review(reason)
+        # Среда сохраняет уже выполненное действие и фиксирует причину сбоя.
+        env.mark_for_review(reason)
         return reason
 
 
+class ReleaseSingleAgentRunner(SingleAgentRunner):
+    """Учитываем статус хода до оценки эпизода, как и в Multi."""
+
+    def run_episode(self, env, registry, llm, scenario, run_index=1):
+        role = RoleSpec("single_agent", "Одиночный агент", frozenset(registry.tools),
+                        frozenset({"*"}), self.system_prompt, self.max_steps)
+        episode = Episode(env, registry, llm, scenario, run_index, "single", [role],
+                          self.approve, self.max_steps, self.max_tokens, self.max_repeats)
+        turn = episode.turn(role, f"{scenario.description}\nЦель: {scenario.expected_goal}")
+        reason = decision_failure(turn, env)
+        if reason:
+            env.mark_for_review(reason)
+        return episode.finish(reason)
+
+
 def build_single(**limits):
-    return SingleAgentRunner(
+    return ReleaseSingleAgentRunner(
         system_prompt="Вызови read_evaluation. " + QUALITY + " " + DECISION,
         approve=approve_action, **(LIMITS | limits),
     )

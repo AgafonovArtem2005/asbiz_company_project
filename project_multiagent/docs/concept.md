@@ -46,6 +46,8 @@
 
 В `tests/test_agents.py` проверяем разделение диалогов и прав (`test_separate_dialogues_and_permissions`), отклонение неверных полей и чужой версии (`test_rejected_report_stops_before_manager`), предел раундов, отказ менеджера и повторы (`test_round_limit`, `test_manager_refusal`, `test_repeated_read_stops`). Тест `test_same_limits_and_full_registry_for_single` сверяет лимиты, правило согласования и доступ Single к полному реестру. Здесь используется подставная среда.
 
+В обоих режимах при аварийной остановке после записи сохраняем принятое решение, фиксируем причину и выставляем 0 баллов. Тест `test_limit_after_write_preserves_decision_and_scores_zero` проверяет это на симуляторе для выпуска и ручной проверки.
+
 ### Автономные проверки симулятора
 
 В `tests/test_simulator.py` проверяем реальное состояние и независимость его копий (`test_reset_snapshot_and_reads_are_independent`), валидацию исходных данных и аргументов (`test_invalid_initial_state`, `test_registry_schemas_and_argument_validation`), отказ без согласования нужной версии (`test_policy_denies_unauthorised_publication`), допустимый выпуск, повтор записи и закрытие заявки (`test_publish_is_idempotent_and_terminal`, `test_manual_review_is_idempotent_and_terminal`). Тест `test_scoring_respects_quality_thresholds` покрывает граничные значения метрик, а `test_invariants_detect_invalid_state` проверяет обнаружение каждого нарушения. Тесты `test_fallback_is_distinct_from_normal_review` и `test_fallback_after_publication_preserves_state_but_scores_zero` проверяют оценку аварийного завершения.
