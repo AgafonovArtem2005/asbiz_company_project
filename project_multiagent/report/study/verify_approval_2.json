@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "layers": {
+    "syntax": {
+      "ok": true,
+      "files": 24,
+      "problem_files": []
+    },
+    "pytest": {
+      "tests": 91,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "omitted": [],
+      "ok": true
+    },
+    "test_integrity": {
+      "ok": true,
+      "tests": 51,
+      "problems": []
+    },
+    "architecture_and_freeze": {
+      "ok": true,
+      "issues": [],
+      "episodes_with_handoffs": 5,
+      "freeze": "verified"
+    },
+    "eval_comparison": {
+      "ok": true,
+      "issues": [],
+      "k": 2,
+      "metrics": {
+        "single": {
+          "pass@k": 1.0,
+          "pass^k": 1.0
+        },
+        "multi": {
+          "pass@k": 0.75,
+          "pass^k": 0.5
+        }
+      }
+    }
+  }
+}

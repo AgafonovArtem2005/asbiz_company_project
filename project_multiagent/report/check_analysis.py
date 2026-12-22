@@ -29,17 +29,27 @@ class StudyChecks(unittest.TestCase):
             self.assertEqual(data["comment_effect"][mode]["comparisons"], 20)
         self.assertEqual(data["paired"], {"draws": 64, "mean_delta": 0, "ci95": [0, 0]})
         self.assertEqual(data["differences"]["calls"]["higher"], 48)
+        self.assertEqual(data["modes"]["multi"]["closed_by"], {"manager": 48})
+        self.assertEqual(data["modes"]["single"]["closed_by"], {"single_agent": 48})
+        self.assertEqual(data["cost_breakdown"]["without_fallback"]["pairs"], 48)
+        self.assertNotIn("with_fallback", data["cost_breakdown"])
 
     def test_one_failed_repeat(self):
         rows = deepcopy(self.rows)
         record = next(r for r in rows if r["mode"] == "multi" and r["scenario"] == "below_limit_comment")
-        record["score"] = 0
+        record.update(score=0, fallback=1, closed_by="safe_fallback", weighted_tokens=300.0)
         data = summarize_study(rows)
         multi = data["modes"]["multi"]
         self.assertEqual((multi["at_least_one"], multi["both"], multi["all_repeats"]), (24, 23, 11))
         self.assertEqual(data["paired"]["mean_delta"], -1 / 48)
         self.assertEqual(data["paired"]["ci95"], [-1 / 24, 0])
         self.assertEqual(data["comment_effect"]["multi"]["lost"], 1)
+        self.assertEqual(multi["closed_by"]["safe_fallback"], 1)
+        self.assertEqual(multi["expected_status"], 48)
+        self.assertEqual(data["cost_breakdown"]["with_fallback"]["pairs"], 1)
+        self.assertEqual(data["cost_breakdown"]["without_fallback"]["pairs"], 47)
+        self.assertEqual(sum(r["delta"] for r in data["cost_breakdown"].values()),
+                         data["differences"]["weighted_tokens"]["total_delta"])
         self.assertEqual(data["comment_effect"]["difference_in_changes"], -0.05)
         self.assertEqual(data["decision"], {"choice": "single", "criterion": "both"})
 

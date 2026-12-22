@@ -93,12 +93,17 @@ def describe(row, spec, batch, mode):
     require(bool(row["fallback_reason"]) == fallback and (end["fallback"] or "") == row["fallback_reason"],
             f"{key}: inconsistent fallback")
     prev = start
+    closed_by = ""
     for step in row["steps"]:
         require(step["state_before"] == prev, f"{key}: disconnected step")
+        if prev["status"] == "open" and step["state_after"]["status"] != "open":
+            closed_by = step["role"]
         prev = step["state_after"]
     if not fallback:
         require(prev == end, f"{key}: unexplained state change")
     else:
+        if prev["status"] == "open":
+            closed_by = "safe_fallback"
         env.state = dict(prev)
         env.mark_for_review(row["fallback_reason"])
         require(env.snapshot() == end, f"{key}: unexplained emergency action")
@@ -128,7 +133,7 @@ def describe(row, spec, batch, mode):
         "batch": batch, "scenario": sid, "repeat": row["run_index"], "mode": mode,
         "expected": "published" if publish else "review", "actual": end["status"],
         "active_version": end["active_version"], "releases": end["release_count"],
-        "outcome": outcome, "score": int(row["score"]),
+        "closed_by": closed_by, "outcome": outcome, "score": int(row["score"]),
         "wrong_release": int(wrong_release), "extra_review": int(extra_review),
         "fallback": int(fallback), "fallback_reason": row["fallback_reason"],
         "violations": row["invariant_violations"], "denied": len(denied),
@@ -137,6 +142,7 @@ def describe(row, spec, batch, mode):
         "calls": row["calls"], "input_tokens": row["input_tokens"], "output_tokens": row["output_tokens"],
         "weighted_tokens": round(row["weighted_tokens"], 6),
         "handoffs": len(row["handoffs"]), "valid": len(valid),
+        "handoff_errors": ",".join(h["error"] for h in row["handoffs"] if not h["valid"]),
         "invalid": row["invalid_handoffs"], "fields_in_error": ",".join(errors),
         "steps": " > ".join(s["tool"] for s in row["steps"]),
     }
@@ -213,6 +219,9 @@ def totals(rows):
         "weighted_tokens": round(sum(r["weighted_tokens"] for r in rows), 3),
         "misstated_handoffs": sum(bool(r["fields_in_error"]) for r in rows),
         "outcomes": dict(Counter(r["outcome"] for r in rows)),
+        "closed_by": dict(Counter(r["closed_by"] for r in rows)),
+        "expected_status": sum(r["actual"] == r["expected"] for r in rows),
+        "rejected_messages": dict(Counter(r["handoff_errors"] for r in rows if r["invalid"])),
         **counts,
     }
 
@@ -263,10 +272,24 @@ def summarize_study(rows):
             "higher": sum(x > 0 for x in diffs), "mean_delta": mean(diffs),
             "total_delta": round(sum(diffs), 6),
         }
+    # Descriptive cost breakdown only. All pairs remain in the decision above.
+    costs = {}
+    for spec in specs:
+        for wave, repeat in keys:
+            a, b = [lookup[spec.scenario_id, m, wave, repeat] for m in MODES]
+            group = "with_fallback" if a["fallback"] or b["fallback"] else "without_fallback"
+            entry = costs.setdefault(group, Counter())
+            entry["pairs"] += 1
+            for record in (a, b):
+                entry[record["mode"]] += record["weighted_tokens"]
+    for entry in costs.values():
+        for m in MODES:
+            entry[m] = round(entry[m], 6)
+        entry["delta"] = round(entry["multi"] - entry["single"], 6)
     boundary = {s.scenario_id: {m: sum(scores[s.scenario_id][m]) for m in MODES}
                 for s in PANELS["boundary"]}
     return {"modes": metrics, "scores": scores, "delta_by_scenario": deltas,
-            "differences": matched, "boundary_successes": boundary,
+            "cost_breakdown": costs, "differences": matched, "boundary_successes": boundary,
             "paired": grouped_interval(deltas), "comment_effect": text_effect, "decision": decision}
 
 

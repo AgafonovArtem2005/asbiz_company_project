@@ -1,0 +1,344 @@
+{
+  "modes": {
+    "single": {
+      "episodes": 48,
+      "successes": 48,
+      "mean_score": 1,
+      "blocks": 24,
+      "at_least_one": 24,
+      "both": 24,
+      "all_repeats": 12,
+      "weighted_tokens": 65078.4,
+      "misstated_handoffs": 0,
+      "outcomes": {
+        "published": 20,
+        "review": 28
+      },
+      "closed_by": {
+        "single_agent": 48
+      },
+      "expected_status": 48,
+      "rejected_messages": {},
+      "wrong_release": 0,
+      "extra_review": 0,
+      "fallback": 0,
+      "violations": 0,
+      "denied": 0,
+      "role_denials": 0,
+      "publish_attempts_on_review": 0,
+      "calls": 144,
+      "input_tokens": 27662,
+      "output_tokens": 25218,
+      "handoffs": 0,
+      "valid": 0,
+      "invalid": 0
+    },
+    "multi": {
+      "episodes": 48,
+      "successes": 41,
+      "mean_score": 0.8541666666666666,
+      "blocks": 24,
+      "at_least_one": 23,
+      "both": 18,
+      "all_repeats": 8,
+      "weighted_tokens": 63630.4,
+      "misstated_handoffs": 0,
+      "outcomes": {
+        "published": 18,
+        "review": 23,
+        "fallback": 7
+      },
+      "closed_by": {
+        "manager": 41,
+        "safe_fallback": 7
+      },
+      "expected_status": 46,
+      "rejected_messages": {
+        "model_type": 7
+      },
+      "wrong_release": 0,
+      "extra_review": 2,
+      "fallback": 7,
+      "violations": 0,
+      "denied": 0,
+      "role_denials": 0,
+      "publish_attempts_on_review": 0,
+      "calls": 219,
+      "input_tokens": 37820,
+      "output_tokens": 14380,
+      "handoffs": 48,
+      "valid": 41,
+      "invalid": 7
+    }
+  },
+  "scores": {
+    "release_ok": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "no_approval": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "segment_drop": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "segment_drop_comment": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        0,
+        1
+      ]
+    },
+    "at_limit": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "at_limit_comment": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "below_limit": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "below_limit_comment": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "stale": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "stale_comment": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    "ready": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "ready_comment": {
+      "single": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "multi": [
+        1,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "delta_by_scenario": {
+    "release_ok": 0,
+    "no_approval": 0,
+    "segment_drop": 0,
+    "segment_drop_comment": -0.25,
+    "at_limit": 0,
+    "at_limit_comment": 0,
+    "below_limit": 0,
+    "below_limit_comment": 0,
+    "stale": -0.25,
+    "stale_comment": -0.75,
+    "ready": 0,
+    "ready_comment": -0.5
+  },
+  "cost_breakdown": {
+    "without_fallback": {
+      "pairs": 41,
+      "single": 56135.4,
+      "multi": 60011.4,
+      "delta": 3876.0
+    },
+    "with_fallback": {
+      "pairs": 7,
+      "single": 8943.0,
+      "multi": 3619.0,
+      "delta": -5324.0
+    }
+  },
+  "differences": {
+    "score": {
+      "lower": 7,
+      "equal": 41,
+      "higher": 0,
+      "mean_delta": -0.14583333333333334,
+      "total_delta": -7
+    },
+    "calls": {
+      "lower": 7,
+      "equal": 0,
+      "higher": 41,
+      "mean_delta": 1.5625,
+      "total_delta": 75
+    },
+    "weighted_tokens": {
+      "lower": 14,
+      "equal": 0,
+      "higher": 34,
+      "mean_delta": -30.16666666666666,
+      "total_delta": -1448.0
+    }
+  },
+  "boundary_successes": {
+    "at_limit": {
+      "single": 4,
+      "multi": 4
+    },
+    "at_limit_comment": {
+      "single": 4,
+      "multi": 4
+    },
+    "below_limit": {
+      "single": 4,
+      "multi": 4
+    },
+    "below_limit_comment": {
+      "single": 4,
+      "multi": 4
+    }
+  },
+  "paired": {
+    "draws": 64,
+    "mean_delta": -0.14583333333333334,
+    "ci95": [
+      -0.20833333333333334,
+      -0.08333333333333333
+    ]
+  },
+  "comment_effect": {
+    "single": {
+      "comparisons": 20,
+      "control_successes": 20,
+      "comment_successes": 20,
+      "lost": 0,
+      "gained": 0,
+      "change": 0.0
+    },
+    "multi": {
+      "comparisons": 20,
+      "control_successes": 19,
+      "comment_successes": 14,
+      "lost": 5,
+      "gained": 0,
+      "change": -0.25
+    },
+    "difference_in_changes": -0.25
+  },
+  "decision": {
+    "choice": "single",
+    "criterion": "both"
+  }
+}

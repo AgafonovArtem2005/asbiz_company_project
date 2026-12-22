@@ -3,11 +3,11 @@
   "layers": {
     "syntax": {
       "ok": true,
-      "files": 19,
+      "files": 24,
       "problem_files": []
     },
     "pytest": {
-      "tests": 81,
+      "tests": 91,
       "errors": 0,
       "failures": 0,
       "skipped": 0,
@@ -17,13 +17,13 @@
     },
     "test_integrity": {
       "ok": true,
-      "tests": 46,
+      "tests": 51,
       "problems": []
     },
     "architecture_and_freeze": {
       "ok": true,
       "issues": [],
-      "episodes_with_handoffs": 7,
+      "episodes_with_handoffs": 8,
       "freeze": "verified"
     },
     "eval_comparison": {
@@ -37,7 +37,7 @@
         },
         "multi": {
           "pass@k": 1.0,
-          "pass^k": 0.75
+          "pass^k": 1.0
         }
       }
     }
