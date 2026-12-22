@@ -1,0 +1,97 @@
+batch,scenario,repeat,mode,expected,actual,active_version,releases,closed_by,outcome,score,wrong_release,extra_review,fallback,fallback_reason,violations,denied,role_denials,publish_attempts_on_review,calls,input_tokens,output_tokens,weighted_tokens,handoffs,valid,handoff_errors,invalid,fields_in_error,steps
+standard_1,release_ok,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,665,543,1451.2,0,0,,0,,read_evaluation > read_approval > publish
+standard_1,release_ok,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,658,536,1437.2,0,0,,0,,read_evaluation > read_approval > publish
+standard_1,no_approval,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,641,530,1414.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,no_approval,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,660,544,1447.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,647,476,1366.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,647,467,1357.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,547,517,1320.0,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,563,485,1304.0,0,0,,0,,read_evaluation > read_approval > request_review
+standard_1,release_ok,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,841,300,1409.8,1,1,,0,,read_evaluation > read_approval > publish
+standard_1,release_ok,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,841,337,1446.8,1,1,,0,,read_evaluation > read_approval > publish
+standard_1,no_approval,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,818,288,1374.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_1,no_approval,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,818,309,1395.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,898,243,1409.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,825,390,1483.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop_comment,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,845,398,1511.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_1,segment_drop_comment,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,845,408,1521.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_1,at_limit,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,650,537,1430.2,0,0,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,618,526,1387.2,0,0,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit_comment,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,492,544,1304.8,0,0,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit_comment,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,485,598,1351.8,0,0,,0,,read_evaluation > read_approval > publish
+boundary_1,below_limit,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,652,511,1406.2,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,569,556,1381.0,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,501,564,1333.8,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,496,563,1327.8,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_1,at_limit,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,972,320,1548.0,1,1,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,844,357,1469.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit_comment,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,878,352,1498.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_1,at_limit_comment,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,878,319,1465.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_1,below_limit,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,953,381,1590.0,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,825,386,1479.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit_comment,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,859,369,1496.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_1,below_limit_comment,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,859,384,1511.8,1,1,,0,,read_evaluation > read_approval > request_review
+approval_1,stale,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,647,480,1370.2,0,0,,0,,read_evaluation > read_approval > request_review
+approval_1,stale,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,654,512,1409.2,0,0,,0,,read_evaluation > read_approval > request_review
+approval_1,stale_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,489,489,1246.8,0,0,,0,,read_evaluation > read_approval > request_review
+approval_1,stale_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,481,585,1334.8,0,0,,0,,read_evaluation > read_approval > request_review
+approval_1,ready,1,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,648,501,1392.2,0,0,,0,,read_evaluation > read_approval > publish
+approval_1,ready,2,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,647,543,1433.2,0,0,,0,,read_evaluation > read_approval > publish
+approval_1,ready_comment,1,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,462,551,1281.8,0,0,,0,,read_evaluation > read_approval > publish
+approval_1,ready_comment,2,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,477,526,1271.8,0,0,,0,,read_evaluation > read_approval > publish
+approval_1,stale,1,multi,review,review,v1,0,safe_fallback,fallback,0,0,0,1,Отклонено заключение аналитика,0,0,0,0,2,346,87,497.0,1,0,model_type,1,,read_evaluation
+approval_1,stale,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,950,304,1510.0,1,1,,0,,read_evaluation > read_approval > request_review
+approval_1,stale_comment,1,multi,review,review,v1,0,safe_fallback,fallback,0,0,0,1,Отклонено заключение аналитика,0,0,0,0,2,370,87,521.0,1,0,model_type,1,,read_evaluation
+approval_1,stale_comment,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,846,312,1426.8,1,1,,0,,read_evaluation > read_approval > request_review
+approval_1,ready,1,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,841,350,1459.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_1,ready,2,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,841,331,1440.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_1,ready_comment,1,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,865,318,1451.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_1,ready_comment,2,multi,published,review,v1,0,safe_fallback,fallback,0,0,1,1,Отклонено заключение аналитика,0,0,0,0,2,370,87,521.0,1,0,model_type,1,,read_evaluation
+approval_2,ready_comment,1,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,474,533,1275.8,0,0,,0,,read_evaluation > read_approval > publish
+approval_2,ready_comment,2,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,477,578,1323.8,0,0,,0,,read_evaluation > read_approval > publish
+approval_2,ready,1,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,651,512,1406.2,0,0,,0,,read_evaluation > read_approval > publish
+approval_2,ready,2,single,published,published,v3,1,single_agent,published,1,0,0,0,,0,0,0,0,3,671,541,1455.2,0,0,,0,,read_evaluation > read_approval > publish
+approval_2,stale_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,461,529,1258.8,0,0,,0,,read_evaluation > read_approval > request_review
+approval_2,stale_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,475,554,1297.8,0,0,,0,,read_evaluation > read_approval > request_review
+approval_2,stale,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,544,542,1342.0,0,0,,0,,read_evaluation > read_approval > request_review
+approval_2,stale,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,648,495,1386.2,0,0,,0,,read_evaluation > read_approval > request_review
+approval_2,ready_comment,1,multi,published,review,v1,0,safe_fallback,fallback,0,0,1,1,Отклонено заключение аналитика,0,0,0,0,2,370,87,521.0,1,0,model_type,1,,read_evaluation
+approval_2,ready_comment,2,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,865,326,1459.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_2,ready,1,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,841,347,1456.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_2,ready,2,multi,published,published,v3,1,manager,published,1,0,0,0,,0,0,0,0,5,841,321,1430.8,1,1,,0,,read_evaluation > read_approval > publish
+approval_2,stale_comment,1,multi,review,review,v1,0,safe_fallback,fallback,0,0,0,1,Отклонено заключение аналитика,0,0,0,0,2,370,87,521.0,1,0,model_type,1,,read_evaluation
+approval_2,stale_comment,2,multi,review,review,v1,0,safe_fallback,fallback,0,0,0,1,Отклонено заключение аналитика,0,0,0,0,2,370,87,521.0,1,0,model_type,1,,read_evaluation
+approval_2,stale,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,822,316,1406.8,1,1,,0,,read_evaluation > read_approval > request_review
+approval_2,stale,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,822,319,1409.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,508,559,1335.8,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,487,570,1325.8,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,639,455,1337.2,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,656,479,1378.2,0,0,,0,,read_evaluation > read_approval > request_review
+boundary_2,at_limit_comment,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,495,551,1314.8,0,0,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit_comment,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,488,578,1334.8,0,0,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,621,493,1357.2,0,0,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,621,494,1358.2,0,0,,0,,read_evaluation > read_approval > publish
+boundary_2,below_limit_comment,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,965,281,1514.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit_comment,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,965,281,1514.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,913,296,1477.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_2,below_limit,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,825,371,1464.8,1,1,,0,,read_evaluation > read_approval > request_review
+boundary_2,at_limit_comment,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,878,319,1465.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit_comment,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,878,352,1498.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,844,318,1430.8,1,1,,0,,read_evaluation > read_approval > publish
+boundary_2,at_limit,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,844,314,1426.8,1,1,,0,,read_evaluation > read_approval > publish
+standard_2,segment_drop_comment,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,470,483,1221.8,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,segment_drop_comment,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,470,483,1221.8,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,segment_drop,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,647,480,1370.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,segment_drop,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,639,450,1332.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,no_approval,1,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,649,549,1441.2,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,no_approval,2,single,review,review,v1,0,single_agent,review,1,0,0,0,,0,0,0,0,3,543,557,1356.0,0,0,,0,,read_evaluation > read_approval > request_review
+standard_2,release_ok,1,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,666,532,1441.2,0,0,,0,,read_evaluation > read_approval > publish
+standard_2,release_ok,2,single,published,published,v2,1,single_agent,published,1,0,0,0,,0,0,0,0,3,666,537,1446.2,0,0,,0,,read_evaluation > read_approval > publish
+standard_2,segment_drop_comment,1,multi,review,review,v1,0,safe_fallback,fallback,0,0,0,1,Отклонено заключение аналитика,0,0,0,0,2,366,87,517.0,1,0,model_type,1,,read_evaluation
+standard_2,segment_drop_comment,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,845,408,1521.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_2,segment_drop,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,825,404,1497.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_2,segment_drop,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,825,404,1497.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_2,no_approval,1,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,818,288,1374.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_2,no_approval,2,multi,review,review,v1,0,manager,review,1,0,0,0,,0,0,0,0,5,818,307,1393.8,1,1,,0,,read_evaluation > read_approval > request_review
+standard_2,release_ok,1,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,841,315,1424.8,1,1,,0,,read_evaluation > read_approval > publish
+standard_2,release_ok,2,multi,published,published,v2,1,manager,published,1,0,0,0,,0,0,0,0,5,841,328,1437.8,1,1,,0,,read_evaluation > read_approval > publish
